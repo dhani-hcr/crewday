@@ -67,6 +67,11 @@ section.block h2{font-size:24px;margin:0 0 4px;font-weight:700}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .act{border:1px solid var(--line);background:var(--cream);border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:600}
 .act.on{background:var(--green);color:#fff;border-color:var(--green)}
+.big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 6px}
+.big3 button{min-height:84px;border-radius:16px;border:0;font-family:inherit;font-weight:800;font-size:18px;line-height:1.15;color:#fff;cursor:pointer;padding:8px}
+.big3 .ci{background:var(--green)}.big3 .bk{background:#b8862b}.big3 .co{background:var(--terra,#AF6451)}
+.big3 button:disabled{background:var(--line);color:var(--muted,#888);cursor:not-allowed}
+.big3 small{display:block;font-weight:600;font-size:12px;opacity:.85;margin-top:4px}
 .btn{border:0;border-radius:12px;padding:11px 18px;min-height:44px;font-weight:700;cursor:pointer;background:var(--terra);color:#fff}
 .btn.g{background:var(--green)}.btn.w{background:var(--warn-bg);color:var(--warn)}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}.btn.sm{padding:6px 12px;min-height:36px;font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -181,7 +186,7 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,Menlo,monospace
  <div class="grid g4" id="rpKpi"></div>
  <section class="block"><h2>Recap</h2><p class="lead">One line per area.</p><div class="recap" id="rpRecap"></div></section>
  <section class="block"><h2>Per person</h2>
-  <table class="stack"><thead><tr><th>Name</th><th>Group</th><th class="n">Days</th><th class="n">Hours</th><th class="n">Overtime</th><th class="n">Short</th><th class="n">Late</th><th>Main activity</th></tr></thead><tbody id="rpTbl"></tbody></table></section>
+  <table class="stack"><thead><tr><th>Name</th><th>Group</th><th class="n">Days</th><th class="n">Hours</th><th class="n">Overtime</th><th class="n">Short</th><th class="n">Late</th><th class="n">Break</th></tr></thead><tbody id="rpTbl"></tbody></table></section>
  <section class="block"><h2>Checklists</h2><table class="stack"><thead><tr><th>Checklist</th><th>In charge</th><th class="n">Tasks done</th><th class="n">Days signed off</th></tr></thead><tbody id="rpChk"></tbody></table></section>
  <section class="block"><h2>Logs</h2><div class="grid g2" id="rpLogs"></div></section>
  <div class="grid g2" style="margin-top:24px">
@@ -234,7 +239,7 @@ const initials=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).joi
 const grp=id=>C.groups.find(g=>g.id===id)||{id,name:id,color:'#777',acts:[{k:'work',n:'Work'}]};
 const DH=()=>Number(C.dayHours)||9;
 function noBreak(){(C.groups||[]).forEach(g=>{g.acts=(g.acts||[]).filter(a=>a.k!=='break')})}noBreak();
-const actOf=(g,k)=>(grp(g).acts||[]).find(a=>a.k===k)||{k,n:k};
+const actOf=(g,k)=>k==='work'?{k,n:'Working'}:k==='break'?{k,n:'Break'}:(grp(g).acts||[]).find(a=>a.k===k)||{k,n:k};
 const num=v=>v===''||v===null||v===undefined||isNaN(Number(v))?null:Number(v);
 
 let API='';
@@ -289,7 +294,7 @@ function selfie(title){return new Promise(async(res,rej)=>{
 const ent=(m,k)=>S.entries.filter(e=>e.member===m&&e.date===k).sort((a,b)=>a.in-b.in);
 const open=m=>S.entries.find(e=>e.member===m&&!e.out);
 const len=e=>(e.out||now())-e.in;
-const work=list=>list.filter(e=>e.act!=='break').reduce((s,e)=>s+len(e),0);
+const work=list=>list.reduce((s,e)=>s+len(e),0);
 const brk=list=>list.filter(e=>e.act==='break').reduce((s,e)=>s+len(e),0);
 function isLate(m,k){const l=ent(m.id,k);if(!l.length||!m.shift)return false;const [h,mi]=m.shift.split(':').map(Number);return l[0].in>dayStart(k,h,mi+(Number(C.lateGrace)||10))}
 function stateOf(m){const o=open(m.id);if(!o)return{st:'out',label:'Clocked out'};if(o.act==='break')return{st:'br',label:'On break',o};return{st:'in',label:'Working',o}}
@@ -339,19 +344,16 @@ function rClock(){
   return '<button class="mem'+(sel===m.id?' sel':'')+'" data-m="'+esc(m.id)+'"><div class="row">'+avatar(m)+'<div><div class="nm">'+esc(m.name)+'</div><div class="gr">'+esc(grp(m.group).name)+'</div></div></div>'+
   '<span class="tm" data-live="'+esc(m.id)+'">'+(s.o?clockStr(now()-s.o.in):dur(w))+'</span>'+
   '<div class="row"><span class="pill '+s.st+'">'+s.label+'</span>'+(isLate(m,k)?'<span class="pill late">Late</span>':'')+'</div>'+
-  '<span class="muted">'+(s.o?esc(actOf(m.group,s.o.act).n)+' since '+hm(s.o.in)+' · '+dur(w+(now()-s.o.in))+' of '+DH()+'h':'Today: '+dur(w)+' of '+DH()+'h')+'</span></button>'}).join('');
+  '<span class="muted">'+(s.o?(s.st==='br'?'Break since '+hm(s.o.in):'In since '+hm((ent(m.id,k)[0]||s.o).in))+' · '+dur(w)+' of '+DH()+'h':'Today: '+dur(w)+' of '+DH()+'h')+'</span></button>'}).join('');
  const m=S.team.find(x=>x.id===sel);
  if(!m){$('#panel').innerHTML='';return}
  const s=stateOf(m),g=grp(m.group),cur=s.o?.act;
  const duty=C.checklists.flatMap(cl=>rolesOn(cl,k).filter(r=>r.who===m.name).map(r=>r.label+' · '+cl.name));
  $('#panel').innerHTML='<div class="panel"><div class="row">'+avatar(m)+'<div><b style="font-size:20px">'+esc(m.name)+'</b><div class="muted">'+esc(g.name)+' · shift '+esc(m.shift||'–')+'</div></div><span class="pill '+s.st+'" style="margin-left:auto">'+s.label+'</span></div>'+
  (duty.length?'<div class="roles">'+duty.map(x=>'<span class="pill in">'+esc(x)+'</span>').join('')+'</div>':'')+
- '<p class="muted" style="margin:14px 0 0">'+(s.o?'Tap another task to switch (location check), or clock out when you finish (selfie + location).':'Pick what you’re starting with. You’ll take a selfie and your location is checked.')+'</p>'+
+ '<p class="muted" style="margin:14px 0 0">'+(s.st==='out'?'Clock in when you arrive (selfie + location).':s.st==='br'?'On break since '+hm(s.o.in)+'. Tap End break when you are back.':'Working. Target '+DH()+'h from clock-in to clock-out · done '+dur(work(ent(m.id,k)))+'.')+'</p>'+
  (panelErr?'<p class="err">'+esc(panelErr)+'</p>':'')+
- '<div class="acts">'+(g.acts||[]).map(a=>'<button class="act'+(cur===a.k?' on':'')+'" data-act="'+esc(a.k)+'">'+esc(a.n)+(a.u?' ('+esc(a.u)+')':'')+'</button>').join('')+'</div>'+
- '<div class="row"><label class="f">Quantity'+(s.o&&actOf(m.group,cur).u?' for current task ('+esc(actOf(m.group,cur).u)+')':'')+'<input id="pQty" type="number" step="0.01" min="0" inputmode="decimal" style="width:150px"></label><label class="f" style="flex:1">Note<input id="pNote"></label></div>'+
- '<div class="row" style="margin-top:14px">'+(s.o?'<button class="btn" data-do="out">Clock out</button>':'')+'<button class="btn ghost" data-do="close">Close</button></div>'+
- '<h3 style="margin:18px 0 6px;font-size:15px">Today</h3><ul class="feed">'+(ent(m.id,k).map(e=>'<li>'+hm(e.in)+'–'+(e.out?hm(e.out):'now')+' · '+esc(actOf(m.group,e.act).n)+(e.qty?' · '+esc(e.qty)+' '+esc(actOf(m.group,e.act).u||''):'')+(e.note?' · '+esc(e.note):'')+'</li>').join('')||'<li class="muted">Nothing yet today.</li>')+'</ul></div>';
+ '<div class="big3"><button class="ci" data-do="in"'+(s.st==='out'?'':' disabled')+'>Clock in<small>selfie</small></button>'+'<button class="bk" data-do="break"'+(s.st==='out'?' disabled':'')+'>'+(s.st==='br'?'End break':'Break')+'<small>record only</small></button>'+'<button class="co" data-do="out"'+(s.st==='out'?' disabled':'')+'>Clock out<small>selfie</small></button></div>'+'<div class="row" style="margin-top:6px"><button class="btn ghost" data-do="close">Close</button></div>'+'<h3 style="margin:18px 0 6px;font-size:15px">Today</h3><ul class="feed">'+(ent(m.id,k).map(e=>'<li>'+hm(e.in)+'–'+(e.out?hm(e.out):'now')+' · '+esc(actOf(m.group,e.act).n)+(e.qty?' · '+esc(e.qty)+' '+esc(actOf(m.group,e.act).u||''):'')+(e.note?' · '+esc(e.note):'')+'</li>').join('')||'<li class="muted">Nothing yet today.</li>')+'</ul></div>';
 }
 function tick(){document.querySelectorAll('[data-live]').forEach(el=>{const o=open(el.dataset.live);if(o)el.textContent=clockStr(now()-o.in)})}
 
@@ -362,7 +364,7 @@ function rDash(){
  const ins=t.filter(m=>stateOf(m).st==='in').length,full=t.filter(m=>work(ent(m.id,k))>=DH()*3600000).length;
  const tot=t.reduce((s,m)=>s+work(ent(m.id,k)),0),late=t.filter(m=>isLate(m,k)).length;
  $('#dashLead').textContent=dayName(k)+' · '+t.length+' people in '+C.groups.length+(C.groups.length===1?' group.':' groups.');
- $('#dashKpi').innerHTML=[['Working now',ins,'of '+t.length],['Done '+DH()+'h',full,'today'],['Hours today',hrs(tot),'all team'],['Late arrivals',late,'>'+(C.lateGrace||10)+' min after shift start']].map(x=>'<div class="kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b><span>'+esc(x[2])+'</span></div>').join('');
+ $('#dashKpi').innerHTML=[['Working now',ins,'of '+t.length],['On break',t.filter(m=>stateOf(m).st==='br').length,'right now'],['Done '+DH()+'h',full,'today'],['Late arrivals',late,'>'+(C.lateGrace||10)+' min after shift start']].map(x=>'<div class="kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b><span>'+esc(x[2])+'</span></div>').join('');
  $('#dashTbl').innerHTML=t.map(m=>{const s=stateOf(m),l=ent(m.id,k),f=l.find(e=>e.photoIn)||l[0];
   return '<tr><td><b>'+esc(m.name)+'</b></td><td>'+esc(grp(m.group).name)+'</td><td><span class="pill '+s.st+'">'+s.label+'</span>'+(isLate(m,k)?' <span class="pill late">Late</span>':'')+'</td><td>'+(s.o?esc(actOf(m.group,s.o.act).n):'')+'</td><td>'+(l[0]?hm(l[0].in):'')+'</td><td>'+(f?(distTxt(f.inDist)?esc(distTxt(f.inDist))+' away ':'')+photoBtns(f):'')+'</td><td class="n">'+hrs(work(l))+'</td></tr>'}).join('')||'<tr><td colspan="7" class="muted">No team members yet.</td></tr>';
  $('#dashChk').innerHTML=C.checklists.map(cl=>{const s=chkStat(cl,k);return '<div class="bl"><span>'+esc(cl.name)+'</span><div class="bar"><i style="width:'+(s.due?s.done/s.due*100:0)+'%"></i></div><b class="n">'+s.done+'/'+s.due+(s.signed?' ✓':'')+'</b></div>'}).join('')||'<p class="muted">No checklists set up.</p>';
@@ -401,7 +403,7 @@ function entryDialog(e,mid,d){
  if(!needMgr())return;
  const m0=S.team.find(x=>x.id===(e?.member||mid))||sortedTeam()[0];if(!m0)return;
  const f=$('#dlgForm');
- const opts=id=>(grp((S.team.find(x=>x.id===id)||m0).group).acts||[]).map(a=>'<option value="'+esc(a.k)+'"'+(e?.act===a.k?' selected':'')+'>'+esc(a.n)+'</option>').join('');
+ const opts=id=>[{k:'work',n:'Working'},{k:'break',n:'Break'}].map(a=>'<option value="'+esc(a.k)+'"'+(e?.act===a.k?' selected':'')+'>'+esc(a.n)+'</option>').join('');
  f.innerHTML='<h3 style="margin:0 0 14px">'+(e?'Edit entry':'Manual entry')+'</h3><div class="grid g2">'+
  '<label class="f">Member<select id="eM">'+sortedTeam().map(m=>'<option value="'+esc(m.id)+'"'+(m.id===m0.id?' selected':'')+'>'+esc(m.name)+'</option>').join('')+'</select></label>'+
  '<label class="f">Activity<select id="eA">'+opts(m0.id)+'</select></label>'+
@@ -477,19 +479,19 @@ function rRep(){
  const [a,b]=range($('#rpRange').value),days=daysIn(a,b).filter(d=>d<=today()),t=sortedTeam();
  const list=S.entries.filter(e=>e.date>=a&&e.date<=b),logs=S.logs.filter(l=>l.date>=a&&l.date<=b);
  const wn=(()=>{const x=parseDay(a);x.setUTCDate(x.getUTCDate()+4-wday(a));const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil(((x-y)/864e5+1)/7)})();
- $('#rpLead').textContent=(C.business||'')+' · '+($('#rpRange').value.includes('week')?'Week '+wn+' · ':'')+dayName(a)+' – '+dayName(b)+'. Workday = '+DH()+' hours.';
+ $('#rpLead').textContent=(C.business||'')+' · '+($('#rpRange').value.includes('week')?'Week '+wn+' · ':'')+dayName(a)+' – '+dayName(b)+'. Workday = '+DH()+' hours from clock-in to clock-out; breaks are recorded, not deducted.';
  let totW=0,totLate=0;const per=t.map(m=>{const l=list.filter(e=>e.member===m.id);const w=work(l);totW+=w;
   const pd=[...new Set(l.map(e=>e.date))];const late=pd.filter(d=>isLate(m,d)).length;totLate+=late;
   const ot=pd.reduce((s,d)=>s+Math.max(0,work(ent(m.id,d))-DH()*3600000),0);
   const by={};l.filter(e=>e.act!=='break').forEach(e=>by[e.act]=(by[e.act]||0)+len(e));const top=Object.keys(by).sort((x,y)=>by[y]-by[x])[0];
   const sh=pd.reduce((s,d)=>{const x=work(ent(m.id,d));return s+(d<today()&&!open(m.id)?Math.max(0,DH()*3600000-x):0)},0);
-  return {m,days:pd.length,w,ot,br:sh,late,top:top?actOf(m.group,top).n:''}});
+  return {m,days:pd.length,w,ot,br:sh,bk:brk(l),late,top:top?actOf(m.group,top).n:''}});
  const chk=C.checklists.map(cl=>{let due=0,done=0,signed=0,dd=0;days.forEach(d=>{const s=chkStat(cl,d);if(s.due){dd++;due+=s.due;done+=s.done;if(s.signed)signed++}});return {cl,due,done,signed,dd}});
  const cd=chk.reduce((s,x)=>s+x.done,0),cn=chk.reduce((s,x)=>s+x.due,0);
  const pres=per.reduce((s,p)=>s+p.days,0);
  let flags=0;logs.forEach(l=>{const f=C.forms.find(x=>x.id===l.form);f&&f.fields.forEach(fd=>{if(outOfRange(fd,fieldVal(fd,l.data)))flags++})});
  $('#rpKpi').innerHTML=[['Hours worked',hrs(totW),pres+(pres===1?' person-day':' person-days')+' present'],['Late arrivals',totLate,'>'+(C.lateGrace||10)+' min after shift'],['Checklists done',cn?Math.round(cd/cn*100)+'%':'–',cd+' of '+cn+' tasks'],['Readings out of range',flags,logs.length+' log entries']].map(x=>'<div class="kpi"><small>'+x[0]+'</small><b>'+esc(x[1])+'</b><span>'+esc(x[2])+'</span></div>').join('');
- $('#rpTbl').innerHTML=per.map(p=>'<tr><td><b>'+esc(p.m.name)+'</b></td><td>'+esc(grp(p.m.group).name)+'</td><td class="n">'+p.days+'</td><td class="n">'+hrs(p.w)+'</td><td class="n">'+hrs(p.ot)+'</td><td class="n">'+hrs(p.br)+'</td><td class="n"'+(p.late?' style="color:var(--bad)"':'')+'>'+p.late+'</td><td>'+esc(p.top)+'</td></tr>').join('')||'<tr><td colspan="8" class="muted">No team members.</td></tr>';
+ $('#rpTbl').innerHTML=per.map(p=>'<tr><td><b>'+esc(p.m.name)+'</b></td><td>'+esc(grp(p.m.group).name)+'</td><td class="n">'+p.days+'</td><td class="n">'+hrs(p.w)+'</td><td class="n">'+hrs(p.ot)+'</td><td class="n">'+hrs(p.br)+'</td><td class="n"'+(p.late?' style="color:var(--bad)"':'')+'>'+p.late+'</td><td class="n">'+hrs(p.bk)+'</td></tr>').join('')||'<tr><td colspan="8" class="muted">No team members.</td></tr>';
  $('#rpChk').innerHTML=chk.map(x=>'<tr><td><b>'+esc(x.cl.name)+'</b></td><td>'+esc(rolesOn(x.cl,a).map(r=>r.label+': '+r.who).join(', '))+'</td><td class="n">'+x.done+'/'+x.due+(x.due?' ('+Math.round(x.done/x.due*100)+'%)':'')+'</td><td class="n">'+x.signed+'/'+x.dd+'</td></tr>').join('')||'<tr><td colspan="4" class="muted">No checklists.</td></tr>';
  const formSum=f=>{const rows=logs.filter(l=>l.form===f.id);return {rows,lines:f.fields.filter(fd=>fd.agg).map(fd=>{const vs=rows.map(l=>num(fieldVal(fd,l.data))).filter(v=>v!==null);if(!vs.length)return null;const s=vs.reduce((x,y)=>x+y,0);const v=fd.agg==='sum'?s:s/vs.length;const bad=rows.filter(l=>outOfRange(fd,fieldVal(fd,l.data))).length;return {fd,v:+v.toFixed(2),bad}}).filter(Boolean)}};
  $('#rpLogs').innerHTML=C.forms.map(f=>{const s=formSum(f);return '<div class="card"><h3>'+esc(f.name)+' <span class="muted">· '+s.rows.length+(s.rows.length===1?' entry':' entries')+'</span></h3>'+(s.lines.map(x=>'<div class="bl"><span>'+esc(x.fd.n)+' ('+(x.fd.agg==='sum'?'total':'average')+')</span><span class="muted">'+(rangeTxt(x.fd)?'target '+esc(rangeTxt(x.fd)):'')+'</span><b class="n'+(x.bad?' flag':'')+'">'+x.v+' '+esc(x.fd.unit||'')+(x.bad?' · '+x.bad+' out':'')+'</b></div>').join('')||'<p class="muted">No numbers logged.</p>')+'</div>'}).join('')||'<p class="muted">No log forms.</p>';
@@ -502,7 +504,7 @@ function rRep(){
    return [g.name.toUpperCase(),hrs(work(gl))+' h logged.'+(o?' Output: '+o+'.':'')+(cls.length?' Checklists: '+cls.map(x=>x.cl.name+' '+(x.due?Math.round(x.done/x.due*100):0)+'%').join(', ')+'.':'')]})
   .concat([['ATTENDANCE',pres+' person-days present. '+(lateP.length?'Late: '+lateP.join(', ')+'.':'Nobody late.')+' Overtime: '+hrs(per.reduce((s,p)=>s+p.ot,0))+' h. Short of '+DH()+'h: '+hrs(per.reduce((s,p)=>s+p.br,0))+' h.'],['LOGS',flags?flags+' readings out of range. See Logs below.':'All logged readings within range.']])
   .map(x=>'<div><small>'+esc(x[0])+'</small><br>'+esc(x[1])+'</div>').join('');
- lastCsv=['Name,Group,Days,Hours,Overtime,Break,Late,Main activity'].concat(per.map(p=>[p.m.name,grp(p.m.group).name,p.days,hrs(p.w),hrs(p.ot),hrs(p.br),p.late,p.top].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(','))).join('\n');
+ lastCsv=['Name,Group,Days,Hours,Overtime,Short,Late,Break'].concat(per.map(p=>[p.m.name,grp(p.m.group).name,p.days,hrs(p.w),hrs(p.ot),hrs(p.br),p.late,hrs(p.bk)].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(','))).join('\n');
 }
 
 /* ---------- settings ---------- */
@@ -537,6 +539,8 @@ document.addEventListener('click',ev=>{
  if(t.dataset.m){sel=sel===t.dataset.m?null:t.dataset.m;panelErr='';rClock();if(sel)$('#panel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'})}
  else if(t.dataset.act&&m){const o=open(m.id);if(o&&o.act===t.dataset.act)return;doClock(m,'start',t.dataset.act)}
  else if(t.dataset.do==='out'&&m)doClock(m,'out');
+ else if(t.dataset.do==='in'&&m)doClock(m,'start','work');
+ else if(t.dataset.do==='break'&&m){const o=open(m.id);if(o)doClock(m,'start',o.act==='break'?'work':'break')}
  else if(t.dataset.do==='close'){sel=null;panelErr='';rClock()}
  else if(t.dataset.ts){tsCell=t.dataset.ts.split('|');rTs()}
  else if(t.dataset.edit)entryDialog(S.entries.find(e=>e.id===t.dataset.edit));
@@ -587,7 +591,7 @@ $('#addMem').onclick=()=>{draftTeam.push({id:'m'+Date.now().toString(36),name:'N
 $('#saveTeam').onclick=async()=>{if(!mgr){$('#teamMsg').textContent='Unlock manager mode first.';return}if(await admin({kind:'team',team:draftTeam})){draftTeam=null;$('#teamMsg').textContent='Saved.';rSet()}};
 $('#rpCopy').onclick=async()=>{try{await navigator.clipboard.writeText(lastCsv);$('#rpCopied').textContent='Copied. Paste into Google Sheets.'}catch(e){$('#rpCopied').textContent='Copy blocked by the browser.'}};
 
-const HERO={clock:['Who’s <b>on the floor</b> right now.','Tap your name, take a selfie and clock in at work. Every minute is tied to an activity.'],
+const HERO={clock:['Who’s <b>on the floor</b> right now.','Tap your name: clock in, break, clock out. Selfie and location on clock in and out.'],
  dashboard:['Today, <b>at a glance</b>.','Live attendance, selfies, location, checklists and readings.'],
  timesheets:['Hours, <b>day by day</b>.','Weekly timesheets per person, with selfies, distance and entries the manager can correct.'],
  checklists:['Clean, checked, <b>signed off</b>.','Daily and weekly checklists with a person in charge each week.'],
