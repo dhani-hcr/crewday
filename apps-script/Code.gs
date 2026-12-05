@@ -241,7 +241,9 @@ function admin_(b) {
     return { ok: true };
   }
   if (b.kind === 'config') {
-    const txt = JSON.stringify(b.config || {});
+    // Merge into the stored settings so a phone with an older copy never wipes keys it does not know about.
+    let cur = {}; try { cur = JSON.parse(kv_().config || '{}') || {}; } catch (e) {}
+    const txt = JSON.stringify(Object.assign(cur, b.config || {}));
     if (txt.length > 45000) throw new Error('Settings are too large');
     setKv_({ config: txt });
     return { ok: true };

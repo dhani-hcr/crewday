@@ -588,7 +588,7 @@ function validTpl(o){if(!o||!Array.isArray(o.groups)||!o.groups.length)throw new
  const idr=/^[a-z0-9_-]{1,20}$/;o.groups.forEach(g=>{if(!idr.test(g.id||''))throw new Error('Group id "'+g.id+'" must be short lowercase letters/numbers');if(!Array.isArray(g.acts)||!g.acts.length)throw new Error('Group '+g.id+' needs "acts"')});
  (o.checklists=o.checklists||[]).forEach(c=>{if(!idr.test(c.id||''))throw new Error('Checklist id "'+c.id+'" is not valid');if(!Array.isArray(c.items))throw new Error('Checklist '+c.id+' needs "items"')});
  (o.forms=o.forms||[]).forEach(f=>{if(!idr.test(f.id||''))throw new Error('Form id "'+f.id+'" is not valid');if(!Array.isArray(f.fields))throw new Error('Form '+f.id+' needs "fields"')});return o}
-async function saveConfig(patch){if(!needMgr())return false;const c=Object.assign({},C,patch);return admin({kind:'config',config:c})}
+async function saveConfig(patch){if(!needMgr())return false;return admin({kind:'config',config:configSaved?patch:Object.assign({},C,patch)})}
 
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{

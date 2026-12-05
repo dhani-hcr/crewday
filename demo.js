@@ -217,7 +217,7 @@
    if (b.code !== MGR) throw new Error('Wrong manager code (in this demo it is ' + MGR + ')');
    const k = b.kind;
    if (k === 'verify') return { ok: true };
-   if (k === 'config') { S.config = JSON.parse(JSON.stringify(b.config || {})); S.config.tz = TZ; return { ok: true }; }
+   if (k === 'config') { S.config = Object.assign(S.config || {}, JSON.parse(JSON.stringify(b.config || {}))); S.config.tz = TZ; return { ok: true }; }
    if (k === 'team') { S.team = (b.team || []).slice(0, 40).map(t => ({ id: String(t.id || uid()).replace(/[^a-z0-9]/g, '') || uid(), name: String(t.name || 'Member').slice(0, 40), group: t.group || 'team', shift: /^\d{2}:\d{2}$/.test(t.shift) ? t.shift : '08:00', target: Number(t.target) || 9 })); return { ok: true }; }
    if (k === 'geo') { S.geo = b.geo ? { lat: Number(b.geo.lat), lng: Number(b.geo.lng), radius: Number(b.geo.radius) || 150 } : null; return { ok: true }; }
    if (k === 'sched') { (b.changes || []).forEach(c => { const key = c.date + '|' + c.member; if (['off', 'ph', 'work'].includes(c.status)) S.sched[key] = c.status; else delete S.sched[key]; }); return { ok: true }; }
