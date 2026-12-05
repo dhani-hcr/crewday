@@ -78,6 +78,8 @@ section.block h2{font-size:24px;margin:0 0 4px;font-weight:700}
 .sched th small{display:block;font-weight:400;color:var(--soft)}
 .sched td.c{border-radius:8px;background:var(--sage);font-weight:700;cursor:default}
 .sched td.c.off{background:#3a4a6b;color:#fff}.sched td.c.ph{background:#b8862b;color:#fff}
+.sched th.n,.sched td.n{min-width:62px;padding:0 6px;text-align:right;white-space:nowrap}
+.sched th.hol{background:#f3e3bf;color:#7a5512;border-radius:8px}.sched td.c.hol{box-shadow:inset 0 0 0 2px #b8862b}
 .sched td.c.td,.sched th.td{box-shadow:inset 0 0 0 2px var(--terra)}
 .sched td.c.dr{outline:2px dashed var(--terra);outline-offset:-2px}
 .sched.edit td.c,.sched.edit th.d{cursor:pointer}
@@ -155,7 +157,7 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,Menlo,monospace
  <p class="lead" id="dashLead"></p>
  <div class="grid g4" id="dashKpi"></div>
  <section class="block"><h2>Team status</h2><p class="lead">Live from the time clock.</p>
-  <table class="stack"><thead><tr><th>Name</th><th>Group</th><th>Status</th><th>Doing now</th><th>First in</th><th>Check-in</th><th class="n">Hours today</th></tr></thead><tbody id="dashTbl"></tbody></table></section>
+  <table class="stack"><thead><tr><th>Name</th><th>Group</th><th>Status</th><th class="n">PH left</th><th>Doing now</th><th>First in</th><th>Check-in</th><th class="n">Hours today</th></tr></thead><tbody id="dashTbl"></tbody></table></section>
  <div class="grid g3" style="margin-top:24px">
   <div class="card"><h3>Checklists today</h3><div id="dashChk"></div></div>
   <div class="card"><h3>Output & readings</h3><div id="dashOut"></div></div>
@@ -176,12 +178,12 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,Menlo,monospace
 
 <section class="view block" id="v-schedule">
  <h2>Schedule</h2>
- <p class="lead" id="schLead">Monthly roster. Grey = work day, blue = day off, gold = PH (public holiday).</p>
+ <p class="lead" id="schLead">Monthly roster. Grey = work day, blue = day off, gold = PH off. A gold outline marks a public holiday: working that day earns 1 PH. PH left is each person's balance this year.</p>
  <div class="row" style="margin-bottom:12px"><button class="btn ghost sm" id="schPrev">&larr; Prev</button><b id="schLabel" style="min-width:130px;text-align:center"></b><button class="btn ghost sm" id="schNext">Next &rarr;</button><span style="flex:1"></span><span class="muted" id="schMsg"></span><button class="btn g" id="schSave" hidden>Save changes</button></div>
  <div class="scroll"><table id="schTbl" class="sched"></table></div>
- <div class="legend"><span><i style="background:var(--sage)"></i>Work</span><span><i style="background:#3a4a6b"></i>Day off</span><span><i style="background:#b8862b"></i>PH</span><span id="schHint"></span></div>
+ <div class="legend"><span><i style="background:var(--sage)"></i>Work</span><span><i style="background:#3a4a6b"></i>Day off</span><span><i style="background:#b8862b"></i>PH off (uses 1 PH)</span><span><i style="background:#f3e3bf;box-shadow:inset 0 0 0 2px #b8862b"></i>Public holiday (working earns 1 PH)</span><span id="schHint"></span></div>
  <section class="block"><h2>Request a day off or PH</h2><p class="lead">The request is emailed to the manager straight away. The manager approves or rejects it here.</p>
-  <form class="card" id="reqForm"><div class="grid g2"><label class="f">Name<select id="reqWho" required></select></label><label class="f">Type<select id="reqType"><option value="off">Day off</option><option value="ph">PH (public holiday) off</option></select></label>
+  <form class="card" id="reqForm"><div class="grid g2"><label class="f">Name<select id="reqWho" required></select></label><label class="f"><span>Type <span class="muted" id="reqBal"></span></span><select id="reqType"><option value="off">Day off</option><option value="ph">PH (public holiday) off</option></select></label>
   <label class="f">From<input type="date" id="reqFrom" required></label><label class="f">To (optional)<input type="date" id="reqTo"></label></div>
   <label class="f" style="margin-top:10px">Reason (optional)<input id="reqWhy" maxlength="300"></label>
   <div class="row" style="margin-top:12px"><button class="btn g">Send request</button><span class="muted" id="reqMsg"></span></div></form></section>
@@ -283,6 +285,9 @@ function busy(on,t){$('#busy').classList.toggle('on',!!on);if(t)$('#busyT').text
 function rangeNeeded(){const t=today();const m=parseDay(t);m.setUTCDate(1);m.setUTCMonth(m.getUTCMonth()-1);let from=m.toISOString().slice(0,10);const w=weekDays(wk)[0];if(w<from)from=w;return {from,to:t,sfrom:monthStart(schM-1),sto:addDays(monthStart(schM+2),-1)}}
 function monthStart(off){const d=parseDay(today());d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+off);return d.toISOString().slice(0,10)}
 function statusOn(m,d){const o=S.sched[d+'|'+m.id];if(o)return o;const w=(C.weeklyOff||{})[m.id];return Array.isArray(w)&&w.includes(wday(d))?'off':'work'}
+function phOf(m){const p=(S.ph||{})[m.id]||{earned:0,used:0},st=Number((C.phStart||{})[m.id])||0;return {start:st,earned:p.earned,used:p.used,left:st+p.earned-p.used}}
+const isHol=d=>(C.holidays||[]).includes(d);
+function pendOf(m){return S.requests.filter(r=>r.member===m.id&&r.status==='pending')}
 const ST={work:'',off:'OFF',ph:'PH'},STN={work:'Work',off:'Day off',ph:'PH'};
 let loading=false;
 function applyConfig(c){if(c&&Array.isArray(c.groups)){C=c;configSaved=true}noBreak();
@@ -291,7 +296,7 @@ async function load(){
  if(!API){$('#asoft').textContent='Not connected to a Google Sheet yet';$('#asof').classList.add('off');render();return}
  if(loading)return;loading=true;
  try{const j=await apiGet(rangeNeeded());skew=j.now-Date.now();applyConfig(j.config);
-  S.team=j.team||[];S.settings=j.settings||{geo:null};S.entries=j.entries||[];S.logs=j.logs||[];S.sched={};(j.schedule||[]).forEach(x=>{if(x.status)S.sched[x.date+'|'+x.member]=x.status});S.requests=j.requests||[];
+  S.team=j.team||[];S.settings=j.settings||{geo:null};S.entries=j.entries||[];S.logs=j.logs||[];S.sched={};(j.schedule||[]).forEach(x=>{if(x.status)S.sched[x.date+'|'+x.member]=x.status});S.requests=j.requests||[];S.ph=j.ph||{};
   const c={};(j.checks||[]).forEach(x=>{const id=x.date+'|'+x.list;const o=c[id]=c[id]||{items:{}};if(x.item==='signoff')o.signoff={by:x.by,at:x.at};else if(x.item==='note')o.note=x.note;else o.items[x.item]={by:x.by,at:x.at}});S.checks=c;
   loaded=true;$('#asof').classList.remove('off');$('#asoft').textContent='Live · Google Sheet · updated '+hm(now());render();
  }catch(e){$('#asof').classList.add('off');$('#asoft').textContent='Could not reach the sheet: '+e.message}
@@ -363,14 +368,14 @@ function rSched(){
  const a=monthStart(schM),days=daysIn(a,addDays(monthStart(schM+1),-1)),t=sortedTeam(),k=today(),ed=!!mgr;
  $('#schLabel').textContent=parseDay(a).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
  const n=Object.keys(schDraft).length;$('#schSave').hidden=!n;$('#schMsg').textContent=n?n+(n===1?' change':' changes')+' not saved':'';
- $('#schHint').textContent=ed?'Manager: tap a cell to switch Work → Day off → PH. Tap a date to mark PH for everyone.':'Unlock manager mode in Settings to edit the roster.';
+ $('#schHint').textContent=ed?'Manager: tap a cell to switch Work → Day off → PH off. Tap a date to mark it a public holiday (anyone who works that day earns 1 PH). The small box under PH left is the opening balance.':'Unlock manager mode in Settings to edit the roster.';
  const tb=$('#schTbl');tb.classList.toggle('edit',ed);
  const dn=['M','T','W','T','F','S','S'];
- tb.innerHTML='<thead><tr><th class="nm">Name'+(ed?'<small>weekly day off</small>':'')+'</th>'+days.map(d=>'<th class="d'+(d===k?' td':'')+'"'+(ed?' data-sday="'+d+'"':'')+'>'+Number(d.slice(8))+'<small>'+dn[wday(d)-1]+'</small></th>').join('')+'<th class="n">Off</th><th class="n">PH</th></tr></thead><tbody>'+
+ tb.innerHTML='<thead><tr><th class="nm">Name'+(ed?'<small>weekly day off</small>':'')+'</th>'+days.map(d=>'<th class="d'+(d===k?' td':'')+(isHol(d)?' hol':'')+'"'+(ed?' data-sday="'+d+'"':'')+(isHol(d)?' title="Public holiday"':'')+'>'+Number(d.slice(8))+'<small>'+dn[wday(d)-1]+'</small></th>').join('')+'<th class="n">Off</th><th class="n" title="PH days taken off this year">PH used</th><th class="n" title="PH balance this year">PH left</th></tr></thead><tbody>'+
  t.map(m=>{let off=0,ph=0;const wo=(C.weeklyOff||{})[m.id]||[];
   const cells=days.map(d=>{const key=d+'|'+m.id;const st=schDraft[key]||statusOn(m,d);if(st==='off')off++;if(st==='ph')ph++;
-   return '<td class="c '+st+(d===k?' td':'')+(schDraft[key]?' dr':'')+'" data-sc="'+key+'" title="'+esc(m.name+' · '+dayName(d)+' · '+STN[st])+'">'+ST[st]+'</td>'}).join('');
-  return '<tr><td class="nm"><b>'+esc(m.name)+'</b>'+(ed?'<div><select data-wo="'+esc(m.id)+'" aria-label="Weekly day off for '+esc(m.name)+'" style="font-size:12px;padding:2px 4px;min-height:0"><option value="">none</option>'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((x,i)=>'<option value="'+(i+1)+'"'+(wo.includes(i+1)?' selected':'')+'>'+x+'</option>').join('')+'</select></div>':'<div class="muted" style="font-size:12px">'+(wo.length?'off '+wo.map(i=>['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i-1]).join(', '):'')+'</div>')+'</td>'+cells+'<td class="n">'+off+'</td><td class="n">'+ph+'</td></tr>'}).join('')+'</tbody>';
+   return '<td class="c '+st+(isHol(d)?' hol':'')+(d===k?' td':'')+(schDraft[key]?' dr':'')+'" data-sc="'+key+'" title="'+esc(m.name+' · '+dayName(d)+' · '+STN[st])+'">'+ST[st]+'</td>'}).join('');
+  return '<tr><td class="nm"><b>'+esc(m.name)+'</b>'+(ed?'<div><select data-wo="'+esc(m.id)+'" aria-label="Weekly day off for '+esc(m.name)+'" style="font-size:12px;padding:2px 4px;min-height:0"><option value="">none</option>'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((x,i)=>'<option value="'+(i+1)+'"'+(wo.includes(i+1)?' selected':'')+'>'+x+'</option>').join('')+'</select></div>':'<div class="muted" style="font-size:12px">'+(wo.length?'off '+wo.map(i=>['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i-1]).join(', '):'')+'</div>')+'</td>'+cells+'<td class="n">'+off+'</td><td class="n">'+phOf(m).used+'</td><td class="n"><b>'+phOf(m).left+'</b>'+(ed?'<div><input type="number" data-phs="'+esc(m.id)+'" value="'+phOf(m).start+'" min="0" max="60" title="Opening PH balance" aria-label="Opening PH balance for '+esc(m.name)+'" style="width:52px;font-size:12px;padding:2px 4px;min-height:0"></div>':'')+'</td></tr>'}).join('')+'</tbody>';
  const who=$('#reqWho');if(who.dataset.n!==String(t.length)||!who.options.length){const v=who.value;who.innerHTML='<option value="">Choose your name</option>'+t.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('');who.value=v;who.dataset.n=t.length}
  if(!$('#reqFrom').value)$('#reqFrom').value=addDays(k,1);
  const nm=id=>(S.team.find(x=>x.id===id)||{name:id}).name;
@@ -394,7 +399,7 @@ function rClock(){
  $('#board').innerHTML=t.map(m=>{const s=stateOf(m);const w=work(ent(m.id,k));
   return '<button class="mem'+(sel===m.id?' sel':'')+'" data-m="'+esc(m.id)+'"><div class="row">'+avatar(m)+'<div><div class="nm">'+esc(m.name)+'</div><div class="gr">'+esc(grp(m.group).name)+'</div></div></div>'+
   '<span class="tm" data-live="'+esc(m.id)+'">'+(s.o?clockStr(now()-s.o.in):dur(w))+'</span>'+
-  '<div class="row"><span class="pill '+s.st+'">'+s.label+'</span>'+(isLate(m,k)?'<span class="pill late">Late</span>':'')+(statusOn(m,k)!=='work'?'<span class="pill '+statusOn(m,k)+'">'+STN[statusOn(m,k)]+' today</span>':'')+'</div>'+
+  '<div class="row"><span class="pill '+s.st+'">'+s.label+'</span>'+(isLate(m,k)?'<span class="pill late">Late</span>':'')+(statusOn(m,k)!=='work'?'<span class="pill '+statusOn(m,k)+'">'+STN[statusOn(m,k)]+' today</span>':isHol(k)?'<span class="pill ph">Public holiday · earns 1 PH</span>':'')+(pendOf(m).length?'<span class="pill pend">Request pending</span>':'')+'</div>'+
   '<span class="muted">'+(s.o?(s.st==='br'?'Break since '+hm(s.o.in):'In since '+hm((ent(m.id,k)[0]||s.o).in))+' · '+dur(w)+' of '+DH()+'h':'Today: '+dur(w)+' of '+DH()+'h')+'</span></button>'}).join('');
  const m=S.team.find(x=>x.id===sel);
  if(!m){$('#panel').innerHTML='';return}
@@ -402,6 +407,7 @@ function rClock(){
  const duty=C.checklists.flatMap(cl=>rolesOn(cl,k).filter(r=>r.who===m.name).map(r=>r.label+' · '+cl.name));
  $('#panel').innerHTML='<div class="panel"><div class="row">'+avatar(m)+'<div><b style="font-size:20px">'+esc(m.name)+'</b><div class="muted">'+esc(g.name)+' · shift '+esc(m.shift||'–')+'</div></div><span class="pill '+s.st+'" style="margin-left:auto">'+s.label+'</span></div>'+
  (duty.length?'<div class="roles">'+duty.map(x=>'<span class="pill in">'+esc(x)+'</span>').join('')+'</div>':'')+
+ (()=>{const p=phOf(m),rq=S.requests.filter(r=>r.member===m.id).sort((a,b)=>b.at-a.at).slice(0,3);return '<div class="roles"><span class="pill ph">PH balance: '+p.left+'</span><span class="muted" style="font-size:13px">earned '+(p.start+p.earned)+' · used '+p.used+'</span></div>'+(rq.length?'<div class="roles">'+rq.map(r=>'<span class="pill '+({pending:'pend',approved:'ok',rejected:'no'}[r.status]||'')+'">'+esc((r.type==='ph'?'PH off ':'Day off ')+dayName(r.from)+' · '+r.status)+'</span>').join('')+'</div>':'')})()+
  '<p class="muted" style="margin:14px 0 0">'+(s.st==='out'?'Clock in when you arrive (selfie + location).':s.st==='br'?'On break since '+hm(s.o.in)+'. Tap End break when you are back.':'Working. Target '+DH()+'h from clock-in to clock-out · done '+dur(work(ent(m.id,k)))+'.')+'</p>'+
  (panelErr?'<p class="err">'+esc(panelErr)+'</p>':'')+
  '<div class="big3"><button class="ci" data-do="in"'+(s.st==='out'?'':' disabled')+'>Clock in<small>selfie</small></button>'+'<button class="bk" data-do="break"'+(s.st==='out'?' disabled':'')+'>'+(s.st==='br'?'End break':'Break')+'<small>record only</small></button>'+'<button class="co" data-do="out"'+(s.st==='out'?' disabled':'')+'>Clock out<small>selfie</small></button></div>'+'<div class="row" style="margin-top:6px"><button class="btn ghost" data-do="close">Close</button></div>'+'<h3 style="margin:18px 0 6px;font-size:15px">Today</h3><ul class="feed">'+(ent(m.id,k).map(e=>'<li>'+hm(e.in)+'–'+(e.out?hm(e.out):'now')+' · '+esc(actOf(m.group,e.act).n)+(e.qty?' · '+esc(e.qty)+' '+esc(actOf(m.group,e.act).u||''):'')+(e.note?' · '+esc(e.note):'')+'</li>').join('')||'<li class="muted">Nothing yet today.</li>')+'</ul></div>';
@@ -417,7 +423,7 @@ function rDash(){
  const offT=t.filter(m=>statusOn(m,k)!=='work');$('#dashLead').textContent=dayName(k)+' · '+t.length+' people in '+C.groups.length+(C.groups.length===1?' group':' groups')+(offT.length?' · off today: '+offT.map(m=>m.name+(statusOn(m,k)==='ph'?' (PH)':'')).join(', '):'')+'.';
  $('#dashKpi').innerHTML=[['Working now',ins,'of '+t.length],['On break',t.filter(m=>stateOf(m).st==='br').length,'right now'],['Done '+DH()+'h',full,'today'],['Late arrivals',late,'>'+(C.lateGrace||10)+' min after shift start']].map(x=>'<div class="kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b><span>'+esc(x[2])+'</span></div>').join('');
  $('#dashTbl').innerHTML=t.map(m=>{const s=stateOf(m),l=ent(m.id,k),f=l.find(e=>e.photoIn)||l[0];
-  return '<tr><td><b>'+esc(m.name)+'</b></td><td>'+esc(grp(m.group).name)+'</td><td><span class="pill '+s.st+'">'+s.label+'</span>'+(isLate(m,k)?' <span class="pill late">Late</span>':'')+'</td><td>'+(s.o?esc(actOf(m.group,s.o.act).n):'')+'</td><td>'+(l[0]?hm(l[0].in):'')+'</td><td>'+(f?(distTxt(f.inDist)?esc(distTxt(f.inDist))+' away ':'')+photoBtns(f):'')+'</td><td class="n">'+hrs(work(l))+'</td></tr>'}).join('')||'<tr><td colspan="7" class="muted">No team members yet.</td></tr>';
+  return '<tr><td><b>'+esc(m.name)+'</b></td><td>'+esc(grp(m.group).name)+'</td><td><span class="pill '+s.st+'">'+s.label+'</span>'+(isLate(m,k)?' <span class="pill late">Late</span>':'')+(statusOn(m,k)!=='work'?' <span class="pill '+statusOn(m,k)+'">'+STN[statusOn(m,k)]+'</span>':'')+'</td><td class="n">'+phOf(m).left+'</td><td>'+(s.o?esc(actOf(m.group,s.o.act).n):'')+'</td><td>'+(l[0]?hm(l[0].in):'')+'</td><td>'+(f?(distTxt(f.inDist)?esc(distTxt(f.inDist))+' away ':'')+photoBtns(f):'')+'</td><td class="n">'+hrs(work(l))+'</td></tr>'}).join('')||'<tr><td colspan="8" class="muted">No team members yet.</td></tr>';
  $('#dashChk').innerHTML=C.checklists.map(cl=>{const s=chkStat(cl,k);return '<div class="bl"><span>'+esc(cl.name)+'</span><div class="bar"><i style="width:'+(s.due?s.done/s.due*100:0)+'%"></i></div><b class="n">'+s.done+'/'+s.due+(s.signed?' ✓':'')+'</b></div>'}).join('')||'<p class="muted">No checklists set up.</p>';
  const flags=[];S.logs.filter(l=>l.date===k).forEach(l=>{const f=C.forms.find(x=>x.id===l.form);if(!f)return;f.fields.forEach(fd=>{const v=fieldVal(fd,l.data);if(outOfRange(fd,v))flags.push(f.name+': '+fd.n+' '+v+(fd.unit||''))})});
  $('#dashOut').innerHTML=(outList(S.entries.filter(e=>e.date===k))||'')+(flags.length?'<p class="flag" style="margin:10px 0 4px">Out of range today</p>'+flags.map(x=>'<div class="muted">'+esc(x)+'</div>').join(''):'')+(C.forms.length?'<p class="muted" style="margin-top:10px">'+C.forms.map(f=>esc(f.name)+': '+S.logs.filter(l=>l.date===k&&l.form===f.id).length).join(' · ')+' entries today</p>':'')||'<p class="muted">Nothing logged yet today.</p>';
@@ -661,9 +667,10 @@ $('#schNext').onclick=()=>{schM++;schDraft={};rSched();load()};
 $('#schSave').onclick=async()=>{if(!needMgr())return;const changes=Object.entries(schDraft).map(([k,st])=>{const [date,member]=k.split('|');return {date,member,status:st}});if(await admin({kind:'sched',changes})){schDraft={};rSched()}};
 $('#schTbl').addEventListener('click',ev=>{if(!mgr)return;const c=ev.target.closest('[data-sc]'),h=ev.target.closest('[data-sday]');
  if(c){const [d,id]=c.dataset.sc.split('|');const m=S.team.find(x=>x.id===id);if(!m)return;const cur=schDraft[c.dataset.sc]||statusOn(m,d);const nx={work:'off',off:'ph',ph:'work'}[cur];if(nx===statusOn(m,d)&&schDraft[c.dataset.sc])delete schDraft[c.dataset.sc];else schDraft[c.dataset.sc]=nx;rSched()}
- else if(h){const d=h.dataset.sday;const all=S.team.every(m=>(schDraft[d+'|'+m.id]||statusOn(m,d))==='ph');S.team.forEach(m=>{const k=d+'|'+m.id;const nx=all?'work':'ph';if(nx===statusOn(m,d))delete schDraft[k];else schDraft[k]=nx});rSched()}});
-$('#schTbl').addEventListener('change',ev=>{const s=ev.target.closest('[data-wo]');if(!s||!needMgr())return;const wo=Object.assign({},C.weeklyOff||{});wo[s.dataset.wo]=s.value?[Number(s.value)]:[];saveConfig({weeklyOff:wo})});
+ else if(h){const d=h.dataset.sday;const hs=(C.holidays||[]).slice();const at=hs.indexOf(d);if(at>=0)hs.splice(at,1);else hs.push(d);hs.sort();saveConfig({holidays:hs})}});
+$('#schTbl').addEventListener('change',ev=>{const q=ev.target.closest('[data-phs]');if(q){if(!needMgr())return;const ps=Object.assign({},C.phStart||{});ps[q.dataset.phs]=Math.max(0,Math.min(60,Number(q.value)||0));saveConfig({phStart:ps});return}const s=ev.target.closest('[data-wo]');if(!s||!needMgr())return;const wo=Object.assign({},C.weeklyOff||{});wo[s.dataset.wo]=s.value?[Number(s.value)]:[];saveConfig({weeklyOff:wo})});
 $('#reqList').addEventListener('click',async ev=>{const b=ev.target.closest('[data-rq]');if(!b||!needMgr())return;const [id,decision]=b.dataset.rq.split('|');await admin({kind:'req-decide',id,decision})});
+const reqBal=()=>{const m=S.team.find(x=>x.id===$('#reqWho').value);$('#reqBal').textContent=m?'· '+m.name+' has '+phOf(m).left+' PH left':''};$('#reqWho').addEventListener('change',reqBal);
 $('#reqForm').addEventListener('submit',async ev=>{ev.preventDefault();const member=$('#reqWho').value,from=$('#reqFrom').value,to=$('#reqTo').value||from;
  if(!member){$('#reqMsg').textContent='Choose your name first.';return}if(!from||to<from){$('#reqMsg').textContent='Check the dates.';return}
  try{busy(true,'Sending…');const j=await apiPost({op:'request',member,type:$('#reqType').value,from,to,reason:$('#reqWhy').value.trim(),app:location.origin+location.pathname+'?sheet='+encodeURIComponent(API)});

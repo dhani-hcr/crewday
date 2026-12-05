@@ -175,9 +175,14 @@
   const today = dkey(Date.now()), to = okDay(p.to) ? p.to : today, from = okDay(p.from) ? p.from : today;
   const sf = okDay(p.sfrom) ? p.sfrom : from, stt = okDay(p.sto) ? p.sto : to;
   const schedule = Object.entries(S.sched).map(([k, s]) => { const [date, member] = k.split('|'); return { date, member, status: s }; }).filter(x => x.date >= sf && x.date <= stt);
+  const yr = today.slice(0, 4), hol = {}, ph = {}, seen = {};
+  ((S.config && S.config.holidays) || []).forEach(d => hol[d] = 1);
+  const P = id => ph[id] = ph[id] || { earned: 0, used: 0 };
+  S.entries.forEach(e => { if (hol[e.date] && e.date.slice(0, 4) === yr && !seen[e.member + e.date]) { seen[e.member + e.date] = 1; P(e.member).earned++; } });
+  Object.entries(S.sched).forEach(([k, st]) => { const [date, member] = k.split('|'); if (st === 'ph' && date.slice(0, 4) === yr) P(member).used++; });
   return JSON.parse(JSON.stringify({ ok: true, now: Date.now(), today, team: S.team, settings: { geo: S.geo, mail: S.mail }, config: S.config,
    entries: S.entries.filter(e => (e.date >= from && e.date <= to) || !e.out), checks: S.checks.filter(c => c.date >= from && c.date <= to),
-   logs: S.logs.filter(l => l.date >= from && l.date <= to), schedule, requests: S.requests }));
+   logs: S.logs.filter(l => l.date >= from && l.date <= to), schedule, requests: S.requests, ph }));
  }
  function post(b) {
   if (b.op === 'clock') {

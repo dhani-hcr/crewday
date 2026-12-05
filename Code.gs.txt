@@ -110,7 +110,12 @@ function doGet(e) {
       .map(r => ({ id: String(r.id), member: String(r.member), type: String(r.type), from: asDay_(r.from), to: asDay_(r.to), reason: String(r.reason || ''),
         status: String(r.status), decided: String(r.decided || ''), at: Number(r.created_ms) }));
     const mail = !!PropertiesService.getScriptProperties().getProperty('MGR_EMAIL');
-    return out_({ ok: true, now: Date.now(), today, team: team_(), settings: { geo: settings.geo, mail }, config: settings.config, entries, checks, logs, schedule, requests });
+    const yr = today.slice(0, 4), hol = {}, ph = {}, seen = {};
+    ((settings.config && settings.config.holidays) || []).forEach(d => hol[d] = 1);
+    const P = id => ph[id] = ph[id] || { earned: 0, used: 0 };
+    rows_('Entries').forEach(r => { const d = asDay_(r.date), id = String(r.member); if (r.id && hol[d] && d.slice(0, 4) === yr && !seen[id + d]) { seen[id + d] = 1; P(id).earned++; } });
+    rows_('Schedule').forEach(r => { const d = asDay_(r.date); if (String(r.status) === 'ph' && d.slice(0, 4) === yr) P(String(r.member)).used++; });
+    return out_({ ok: true, now: Date.now(), today, team: team_(), settings: { geo: settings.geo, mail }, config: settings.config, entries, checks, logs, schedule, requests, ph });
   } catch (err) { return out_({ error: String(err.message || err) }); }
 }
 
