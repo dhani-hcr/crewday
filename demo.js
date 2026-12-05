@@ -1,12 +1,12 @@
-/* Crewday live demo: an in-browser fake backend with a simulated café team.
+/* DK Crew live demo: an in-browser fake backend with a simulated café team.
  * Active only when the page URL has ?demo. Nothing leaves the browser; data lives in sessionStorage.
  * It mirrors the Apps Script API in apps-script/Code.gs (doGet / doPost). */
 (function () {
  if (!/[?&]demo\b/.test(location.search)) return;
  const TPL = window.CREW_TEMPLATES && window.CREW_TEMPLATES.cafe;
  if (!TPL) return;
- const KEY = 'crewDemoV1', MGR = '1234';
- const BIZ = 'Sunday Table Café';
+ const KEY = 'crewDemoV2', MGR = '1234';
+ const BIZ = 'Lantern Coffee & Kitchen';
 
  /* ---- time zone: the visitor's own if it is daytime there, otherwise a city where the café is open now ---- */
  const ZONES = ['Asia/Dubai', 'Asia/Jakarta', 'Asia/Singapore', 'Asia/Tokyo', 'Australia/Sydney', 'Pacific/Auckland', 'Pacific/Honolulu',
@@ -40,7 +40,7 @@
  /* ---- the café ---- */
  function baseConfig() {
   const c = JSON.parse(JSON.stringify(TPL.config));
-  c.business = BIZ; c.tz = TZ;
+  c.business = BIZ; c.tz = TZ; c.color = '#1F2421';
   c.weeklyOff = { chef1: [1], cook1: [3], cook2: [2], steward1: [4], barista1: [2], barista2: [5], barista3: [1], cashier1: [3], server1: [4], server2: [6], clean1: [7], clean2: [3] };
   return c;
  }
@@ -250,14 +250,14 @@
  function banner() {
   const css = document.createElement('style');
   css.textContent = '#demoBar{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:14px;z-index:60;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;' +
-   'background:#16120e;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:600 13px/1.3 Figtree,system-ui,sans-serif;max-width:calc(100vw - 20px)}' +
-   '#demoBar b{background:#F2B33D;color:#16120e;border-radius:999px;padding:2px 9px;font-size:11px;letter-spacing:.12em}#demoBar code{background:rgba(255,255,255,.14);padding:1px 7px;border-radius:6px}' +
-   '#demoBar a,#demoBar button{border:0;border-radius:999px;padding:7px 13px;font:inherit;cursor:pointer;text-decoration:none}#demoBar button{background:rgba(255,255,255,.12);color:#fff}#demoBar a{background:#F2B33D;color:#16120e}' +
-   '#demoToast{position:fixed;left:50%;bottom:76px;transform:translate(-50%,20px);opacity:0;transition:.25s;z-index:61;background:#F2B33D;color:#16120e;border-radius:12px;padding:10px 16px;font:600 14px Figtree,system-ui,sans-serif;pointer-events:none;max-width:90vw;text-align:center}' +
+   'background:#0C0D0E;color:#F2F0EA;border:1px solid #3C3F43;border-radius:999px;padding:7px 7px 7px 10px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:600 13px/1.3 Figtree,system-ui,sans-serif;max-width:calc(100vw - 20px)}' +
+   '#demoBar b{background:#D4F53C;color:#0C0D0E;border-radius:8px;padding:5px 7px;font-size:12px;font-weight:800}#demoBar .tg{font:500 11px ui-monospace,monospace;letter-spacing:.12em;color:#D4F53C}#demoBar code{background:rgba(255,255,255,.14);padding:1px 7px;border-radius:6px}' +
+   '#demoBar a,#demoBar button{border:0;border-radius:999px;padding:7px 13px;font:inherit;cursor:pointer;text-decoration:none}#demoBar button{background:rgba(255,255,255,.12);color:#fff}#demoBar a{background:#D4F53C;color:#0C0D0E}' +
+   '#demoToast{position:fixed;left:50%;bottom:76px;transform:translate(-50%,20px);opacity:0;transition:.25s;z-index:61;background:#D4F53C;color:#0C0D0E;border-radius:12px;padding:10px 16px;font:600 14px Figtree,system-ui,sans-serif;pointer-events:none;max-width:90vw;text-align:center}' +
    '#demoToast.on{opacity:1;transform:translate(-50%,0)}body{padding-bottom:84px}@media(max-width:560px){#demoBar .dx{display:none}}';
   document.head.appendChild(css);
   const d = document.createElement('div'); d.id = 'demoBar';
-  d.innerHTML = '<b>DEMO</b><span>' + BIZ + ' · simulated team</span><span class="dx">Manager code <code>' + MGR + '</code></span><button type="button" id="demoReset">Reset</button><a href="cafe/" target="_top">Get it for your café →</a>';
+  d.innerHTML = '<b>DK</b><span class="tg">DEMO</span><span>' + BIZ + ' · simulated team</span><span class="dx">Manager code <code>' + MGR + '</code></span><button type="button" id="demoReset">Reset</button><a href="cafe/" target="_top">Get it for your café →</a>';
   document.body.appendChild(d);
   document.getElementById('demoReset').onclick = () => { try { sessionStorage.removeItem(KEY); sessionStorage.removeItem('crewMgr'); } catch (e) {} location.reload(); };
   if (/[?&]embed\b/.test(location.search)) d.style.display = 'none';
