@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="config.js"></script>
 <script src="templates.js"></script>
+<script src="demo.js"></script>
 <style>
 /* Crewday: a punch-clock board for small teams. Accent colour comes from the business settings (--terra). */
 :root{color-scheme:light dark;
@@ -276,8 +277,8 @@ let S={team:[],entries:[],checks:{},logs:[],settings:{geo:null},sched:{},request
 try{mgr=sessionStorage.getItem('crewMgr')}catch(e){}
 
 /* ---------- api ---------- */
-async function apiGet(params){const u=new URL(API);for(const k in params)u.searchParams.set(k,params[k]);const r=await fetch(u,{redirect:'follow'});const j=await r.json();if(j.error)throw new Error(j.error);return j}
-async function apiPost(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+async function apiGet(params){if(window.CREW_DEMO)return CREW_DEMO.get(params);const u=new URL(API);for(const k in params)u.searchParams.set(k,params[k]);const r=await fetch(u,{redirect:'follow'});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+async function apiPost(body){if(window.CREW_DEMO)return CREW_DEMO.post(body);const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'});const j=await r.json();if(j.error)throw new Error(j.error);return j}
 function busy(on,t){$('#busy').classList.toggle('on',!!on);if(t)$('#busyT').textContent=t}
 function rangeNeeded(){const t=today();const m=parseDay(t);m.setUTCDate(1);m.setUTCMonth(m.getUTCMonth()-1);let from=m.toISOString().slice(0,10);const w=weekDays(wk)[0];if(w<from)from=w;return {from,to:t,sfrom:monthStart(schM-1),sto:addDays(monthStart(schM+2),-1)}}
 function monthStart(off){const d=parseDay(today());d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+off);return d.toISOString().slice(0,10)}
@@ -298,12 +299,12 @@ async function load(){
 }
 
 /* ---------- device: gps + camera ---------- */
-function gps(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('This device has no location service.'));
+function gps(){if(window.CREW_DEMO)return CREW_DEMO.gps();return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('This device has no location service.'));
  navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),e=>rej(new Error(e.code===1?'Location permission was denied. Allow location for this site in your browser settings.':'Could not get your location. Move near a window and try again.')),{enableHighAccuracy:true,timeout:20000,maximumAge:0})})}
 function distTo(p){const g=S.settings.geo;if(!g||!p)return null;const R=6371000,r=Math.PI/180;const x=Math.sin((g.lat-p.lat)*r/2)**2+Math.cos(p.lat*r)*Math.cos(g.lat*r)*Math.sin((g.lng-p.lng)*r/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(x)))}
 let stream=null;
 function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
-function selfie(title){return new Promise(async(res,rej)=>{
+function selfie(title){if(window.CREW_DEMO)return CREW_DEMO.selfie(title);return new Promise(async(res,rej)=>{
  const d=$('#camDlg'),b=$('#camBody');let shot=null;
  const done=(v,err)=>{stopCam();d.close();err?rej(err):res(v)};
  b.innerHTML='<h3 style="margin:0 0 10px">'+esc(title)+'</h3><div class="cam"><video id="camV" autoplay playsinline muted></video></div><p class="err" id="camErr"></p><div class="row" style="margin-top:12px"><button class="btn ghost" id="camX">Cancel</button><span style="flex:1"></span><button class="btn g" id="camGo" disabled>Take selfie</button></div>';

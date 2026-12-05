@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crewday for Cafés · absensi & checklist tim cafe</title>
+<meta name="description" content="Absensi selfie + GPS, jadwal, checklist kebersihan, log suhu dapur dan laporan mingguan untuk tim cafe. Tanpa biaya per karyawan. Data di Google Sheet milik sendiri.">
+<meta property="og:title" content="Crewday for Cafés">
+<meta property="og:description" content="Kitchen, bar, kasir dan cleaning dalam satu layar. Selfie + GPS, jadwal, checklist, log suhu, laporan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--esp:#1E1410;--esp2:#2C1E17;--cream:#FBF5EC;--paper:#F3E7D3;--terra:#C2552D;--terra2:#A8441F;--gold:#F2B33D;--sage:#2F6B5B;--ink:#231A15;--mute:#6E6158;--line:#E7DBC9}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.6 Figtree,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(20px,4vw)}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.08;margin:0;letter-spacing:-.01em}
+h2{font-size:clamp(32px,4.4vw,52px)}
+.kicker{font:800 12px/1 Figtree,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--terra);margin-bottom:14px;display:block}
+.lead{font-size:clamp(17px,1.6vw,20px);color:var(--mute);max-width:640px}
+section{padding:clamp(70px,9vw,120px) 0}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:14px 24px;font:700 16px Figtree,sans-serif;text-decoration:none;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-2px)}
+.btn.p{background:var(--terra);color:#fff;box-shadow:0 10px 24px -10px var(--terra)}
+.btn.g{background:var(--gold);color:var(--esp)}
+.btn.o{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+/* nav */
+nav.top{position:sticky;top:0;z-index:30;background:rgba(30,20,16,.86);backdrop-filter:blur(12px);color:#fff}
+nav.top .wrap{display:flex;align-items:center;gap:22px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 19px Figtree;letter-spacing:.02em}
+.logo i{width:30px;height:30px;border-radius:9px;background:var(--terra);display:grid;place-items:center;font-style:normal;font-size:16px}
+.logo small{font:600 11px Figtree;letter-spacing:.18em;opacity:.7;text-transform:uppercase;margin-left:2px}
+nav.top .links{display:flex;gap:20px;margin-left:auto;font-weight:600;font-size:15px}
+nav.top .links a{text-decoration:none;opacity:.85}nav.top .links a:hover{opacity:1}
+.tog{display:flex;background:rgba(255,255,255,.1);border-radius:999px;padding:3px}
+.tog button{border:0;background:none;color:#fff;font:700 12px Figtree;padding:6px 10px;border-radius:999px;cursor:pointer;opacity:.7}
+.tog button.on{background:#fff;color:var(--esp);opacity:1}
+@media(max-width:860px){nav.top .links{display:none}nav.top .tog{margin-left:auto}}
+.btn{white-space:nowrap}@media(max-width:520px){.logo small{display:none}nav.top .wrap{gap:12px}}
+/* hero */
+.hero{background:radial-gradient(1200px 600px at 85% 10%,#4a2a1b 0,transparent 60%),radial-gradient(800px 500px at 0% 100%,#3a1f14 0,transparent 60%),var(--esp);color:#fff;padding:clamp(50px,7vw,90px) 0 0;overflow:hidden;position:relative}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:end}
+.hero h1{font-size:clamp(42px,6.2vw,82px);font-weight:800}
+.hero h1 em{font-style:italic;color:var(--gold);font-weight:700}
+.hero p.lead{color:#e6d9c9;margin:22px 0 30px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:34px 0 60px}
+.chips span{border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 13px;font-size:14px;color:#e6d9c9}
+.phone{justify-self:center;width:340px;height:640px;border-radius:46px 46px 0 0;background:#0d0907;padding:12px 12px 0;box-shadow:0 40px 80px -20px rgba(0,0,0,.7),inset 0 0 0 2px #3b2a21;position:relative}
+.phone .scr{width:100%;height:100%;border-radius:36px 36px 0 0;overflow:hidden;background:var(--terra);position:relative;padding-top:44px}
+.phone iframe{border:0;width:390px;height:850px;transform:scale(.811);transform-origin:0 0}
+.phone .notch{position:absolute;top:20px;left:50%;transform:translateX(-50%);width:96px;height:26px;border-radius:20px;background:#0d0907;z-index:2}
+.float{position:absolute;background:#fff;color:var(--ink);border-radius:16px;padding:12px 14px;box-shadow:0 20px 40px -12px rgba(0,0,0,.5);font-size:14px;display:flex;gap:10px;align-items:center;z-index:3;animation:bob 5s ease-in-out infinite}
+.float b{display:block;font-size:15px}.float .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px}
+.f1{left:-120px;top:120px}.f2{right:-90px;top:300px;animation-delay:-2.5s}
+@keyframes bob{50%{transform:translateY(-10px)}}
+@media(max-width:960px){.hero .wrap{grid-template-columns:1fr}.f1{left:-40px}.f2{right:-30px}.phone{width:300px;height:560px}.phone iframe{transform:scale(.708)}}
+@media(max-width:520px){.float{display:none}}
+/* pain */
+.pain{background:var(--paper);padding:34px 0}
+.pain .wrap{display:flex;gap:14px 34px;flex-wrap:wrap;justify-content:center;font-weight:700;font-size:17px}
+.pain s{color:var(--mute);text-decoration-color:var(--terra);text-decoration-thickness:2px}
+/* features */
+.grid{display:grid;gap:18px}
+.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:960px){.g3,.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.g3,.g4,.g2{grid-template-columns:1fr}}
+.feat{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px;transition:transform .2s,box-shadow .2s}
+.feat:hover{transform:translateY(-4px);box-shadow:0 24px 40px -24px rgba(60,30,10,.35)}
+.feat .ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:var(--paper);margin-bottom:16px}
+.feat h3{font-size:22px;margin-bottom:8px}.feat p{margin:0;color:var(--mute);font-size:16px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:30px;flex-wrap:wrap;margin-bottom:44px}
+/* areas */
+.areas{background:var(--esp);color:#fff}
+.areas .lead{color:#d9cabb}
+.area{border-radius:22px;padding:24px;background:var(--esp2);border:1px solid #3d2b21;position:relative;overflow:hidden}
+.area:before{content:"";position:absolute;inset:0 0 auto;height:5px;background:var(--c)}
+.area .em{font-size:34px}.area h3{font-size:24px;margin:10px 0 6px}
+.area ul{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.area li{font-size:13px;background:rgba(255,255,255,.08);border-radius:999px;padding:4px 10px;color:#eadccd}
+.area p{color:#cdbcab;font-size:15px;margin:0}
+/* demo */
+.demo .frame{border-radius:20px;background:#fff;box-shadow:0 40px 80px -30px rgba(60,30,10,.45);overflow:hidden;border:1px solid var(--line)}
+.demo .bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#f2e9dc;border-bottom:1px solid var(--line)}
+.demo .bar i{width:11px;height:11px;border-radius:50%;background:#d9c6b0}
+.demo .bar .url{margin-left:12px;background:#fff;border-radius:8px;padding:5px 12px;font-size:13px;color:var(--mute);flex:1;max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.demo iframe{display:block;width:100%;height:720px;border:0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font:700 14px Figtree;cursor:pointer;color:var(--ink)}
+.tabs button.on{background:var(--esp);color:#fff;border-color:var(--esp)}
+.tabcap{color:var(--mute);margin:0 0 18px;min-height:1.6em}
+/* steps */
+.step{position:relative;padding:28px;border-radius:22px;background:#fff;border:1px solid var(--line)}
+.step .n{font:800 56px/1 Fraunces;color:var(--terra);opacity:.9}
+.step h3{font-size:22px;margin:12px 0 6px}.step p{margin:0;color:var(--mute);font-size:16px}
+/* pricing */
+.pricing{background:var(--paper)}
+.cur{display:inline-flex;background:#fff;border-radius:999px;padding:4px;border:1px solid var(--line)}
+.cur button{border:0;background:none;font:700 14px Figtree;padding:8px 14px;border-radius:999px;cursor:pointer;color:var(--mute)}
+.cur button.on{background:var(--esp);color:#fff}
+.plan{background:#fff;border-radius:26px;padding:30px;border:1px solid var(--line);display:flex;flex-direction:column;position:relative}
+.plan.hot{background:var(--esp);color:#fff;border-color:var(--esp);transform:translateY(-10px);box-shadow:0 40px 60px -30px rgba(30,20,16,.7)}
+.plan .tag{position:absolute;top:-13px;left:30px;background:var(--gold);color:var(--esp);font:800 12px Figtree;letter-spacing:.1em;text-transform:uppercase;padding:6px 12px;border-radius:999px}
+.plan h3{font-size:26px}.plan .sub{color:var(--mute);font-size:15px;margin:6px 0 18px;min-height:48px}.plan.hot .sub{color:#d9cabb}
+.price{font:800 44px/1 Fraunces}.price small{font:600 15px Figtree;opacity:.7;margin-left:4px}.price .once{display:block;margin:8px 0 0}
+.plan .addon{font-size:14px;margin-top:8px;color:var(--mute)}.plan.hot .addon{color:#d9cabb}
+.plan ul{list-style:none;padding:0;margin:22px 0 26px;display:grid;gap:10px;font-size:15.5px}
+.plan li{padding-left:28px;position:relative}
+.plan li:before{content:"✓";position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;background:var(--sage);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:800}
+.plan.hot li:before{background:var(--gold);color:var(--esp)}
+.plan .btn{margin-top:auto;justify-content:center}
+.save{margin-top:40px;background:#fff;border-radius:22px;padding:26px 30px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;border:1px dashed var(--terra)}
+.save b{font:800 28px Fraunces;color:var(--terra)}
+@media(max-width:700px){.save{grid-template-columns:1fr}.plan.hot{transform:none}}
+/* faq */
+details{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 22px;margin-bottom:12px}
+summary{font-weight:700;cursor:pointer;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:20px}
+summary:after{content:"+";font-size:24px;line-height:1;color:var(--terra)}details[open] summary:after{content:"–"}
+details p{color:var(--mute);margin:12px 0 0}
+/* final */
+.final{background:linear-gradient(135deg,var(--terra),#8a3417);color:#fff;text-align:center;border-radius:32px;padding:clamp(40px,6vw,80px) 24px;margin:0 max(20px,4vw)}
+.final h2{font-size:clamp(34px,5vw,60px)}.final p{color:#ffe6d8;font-size:19px;max-width:620px;margin:16px auto 30px}
+footer{padding:50px 0;color:var(--mute);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}.float{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav class="top"><div class="wrap">
+ <a class="logo" href="#"><i>☕</i>Crewday<small>for cafés</small></a>
+ <div class="links"><a href="#fitur" data-t="nFeat">Fitur</a><a href="#demo" data-t="nDemo">Demo</a><a href="#harga" data-t="nPrice">Harga</a><a href="#faq">FAQ</a></div>
+ <div class="tog" id="lang"><button data-l="id" class="on">ID</button><button data-l="en">EN</button></div>
+ <a class="btn g" href="../?demo#clock" target="_blank" rel="noopener" style="padding:9px 16px;font-size:14px" data-t="tryShort">Coba demo</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+ <div>
+  <span class="kicker" style="color:var(--gold)" data-t="heroK">Absensi & operasional tim cafe</span>
+  <h1 data-t="heroH" data-html>Dari dapur sampai kasir, <em>semua tercatat.</em></h1>
+  <p class="lead" data-t="heroP">Tim tap nama, selfie, langsung masuk. Kamu lihat siapa yang di dapur, di bar dan di kasir, checklist kebersihan, suhu kulkas dan laporan jam kerja dari HP. Tanpa mesin fingerprint, tanpa biaya per karyawan.</p>
+  <div class="cta"><a class="btn g" href="../?demo#clock" target="_blank" rel="noopener" data-t="tryLive">Coba demo langsung →</a><a class="btn o" href="#harga" data-t="seePrice">Lihat harga</a></div>
+  <div class="chips"><span data-t="c1">📸 Selfie + GPS</span><span data-t="c2">🗓️ Jadwal & libur</span><span data-t="c3">🧽 Checklist kebersihan</span><span data-t="c4">🌡️ Log suhu dapur</span><span data-t="c5">📊 Laporan mingguan</span></div>
+ </div>
+ <div style="position:relative;justify-self:center">
+  <div class="float f1"><span class="ic" style="background:#E6F2EC">✅</span><div><b data-t="fl1">Rina clock in 06:58</b><span style="color:#6E6158" data-t="fl1b">Kitchen · 12 m dari cafe</span></div></div>
+  <div class="float f2"><span class="ic" style="background:#FBE3DA">🌡️</span><div><b data-t="fl2">Reach-in 6.8 °C</b><span style="color:#C2552D" data-t="fl2b">Di luar batas, sudah ditangani</span></div></div>
+  <div class="phone"><div class="notch"></div><div class="scr"><iframe title="Crewday demo on a phone" src="../?demo&embed#clock" loading="lazy"></iframe></div></div>
+ </div>
+</div></header>
+
+<div class="pain"><div class="wrap"><span><s data-t="p1">Titip absen</s></span><span><s data-t="p2">Jadwal di grup WhatsApp</s></span><span><s data-t="p3">Checklist kertas yang hilang</s></span><span><s data-t="p4">Suhu kulkas tidak pernah dicatat</s></span><span><s data-t="p5">Rekap jam kerja manual</s></span></div></div>
+
+<section id="fitur"><div class="wrap">
+ <div class="head reveal"><div><span class="kicker" data-t="fK">Fitur</span><h2 data-t="fH">Semua yang tim cafe butuhkan, di satu link.</h2></div><p class="lead" data-t="fP">Dibuat untuk tim yang sibuk: tombolnya besar, kerja di HP atau tablet di dekat kasir, dan tidak perlu install aplikasi.</p></div>
+ <div class="grid g3">
+  <div class="feat reveal"><div class="ic">📸</div><h3 data-t="f1h">Anti titip absen</h3><p data-t="f1p">Selfie dan lokasi GPS di setiap clock in dan clock out. Hanya bisa absen dalam radius cafe yang kamu tentukan.</p></div>
+  <div class="feat reveal"><div class="ic">👆</div><h3 data-t="f2h">Tiga tombol besar</h3><p data-t="f2p">Clock in, Break, Clock out. Tim tinggal tap nama di tablet bersama. Jam kerja harian (misal 9 jam) dihitung otomatis.</p></div>
+  <div class="feat reveal"><div class="ic">🗓️</div><h3 data-t="f3h">Jadwal, libur & PH</h3><p data-t="f3p">Roster bulanan dengan libur mingguan dan public holiday. Staf minta libur dari HP, manager dapat email dan approve dengan satu tap.</p></div>
+  <div class="feat reveal"><div class="ic">🧽</div><h3 data-t="f4h">Checklist kebersihan</h3><p data-t="f4p">Kitchen, bar, front of house, toilet. PIC bergilir tiap minggu, tugas harian dan deep clean mingguan, ditandatangani manager.</p></div>
+  <div class="feat reveal"><div class="ic">🌡️</div><h3 data-t="f5h">Log suhu & food waste</h3><p data-t="f5p">Suhu chiller, freezer dan hot holding, food waste, dial-in espresso, cash-up. Angka di luar batas langsung merah.</p></div>
+  <div class="feat reveal"><div class="ic">📊</div><h3 data-t="f6h">Laporan siap payroll</h3><p data-t="f6p">Jam kerja, lembur, telat dan break per orang, per minggu atau per bulan. Salin ke CSV untuk gaji.</p></div>
+ </div>
+</div></section>
+
+<section class="areas"><div class="wrap">
+ <div class="head reveal"><div><span class="kicker" style="color:var(--gold)" data-t="aK">Satu tim, empat area</span><h2 data-t="aH">Setiap area punya tugasnya sendiri.</h2></div><p class="lead" data-t="aP">Template cafe sudah siap: aktivitas, checklist dan log untuk tiap area. Tinggal ganti nama tim.</p></div>
+ <div class="grid g4">
+  <div class="area reveal" style="--c:#C2552D"><div class="em">🍳</div><h3>Kitchen</h3><p data-t="a1">Chef, cook, steward</p><ul><li>Prep & mise en place</li><li>Line / service</li><li>Pastry & baking</li><li>Receiving</li><li>Dishwashing</li></ul></div>
+  <div class="area reveal" style="--c:#C48A5A"><div class="em">☕</div><h3>Bar</h3><p data-t="a2">Barista</p><ul><li>Opening setup</li><li>Dial-in</li><li>Bar shift · cups</li><li>Cold brew & syrups</li><li>Bar cleaning</li></ul></div>
+  <div class="area reveal" style="--c:#4FA48D"><div class="em">🧾</div><h3>Front of house</h3><p data-t="a3">Kasir, server</p><ul><li>Cashier</li><li>Floor service</li><li>Online orders</li><li>Cash-up & closing</li></ul></div>
+  <div class="area reveal" style="--c:#7C8FBF"><div class="em">🧽</div><h3>Cleaning</h3><p data-t="a4">Cleaner</p><ul><li>Dining area</li><li>Restrooms</li><li>Trash & recycling</li><li>Deep cleaning</li></ul></div>
+ </div>
+</div></section>
+
+<section class="demo" id="demo"><div class="wrap">
+ <div class="head reveal"><div><span class="kicker" data-t="dK">Demo langsung</span><h2 data-t="dH">Kenalan dengan Sunday Table Café.</h2></div><p class="lead" data-t="dP">Cafe simulasi dengan 12 orang. Datanya hidup: ada yang sedang kerja, ada yang break, ada yang libur. Coba klik apa saja, tidak ada yang tersimpan. Kode manager: 1234.</p></div>
+ <div class="tabs reveal" id="dtabs">
+  <button class="on" data-h="clock" data-t="t1">⏱️ Time clock</button><button data-h="dashboard" data-t="t2">📍 Dashboard</button><button data-h="schedule" data-t="t3">🗓️ Jadwal</button><button data-h="checklists" data-t="t4">🧽 Checklist</button><button data-h="logs" data-t="t5">🌡️ Log</button><button data-h="reports" data-t="t6">📊 Laporan</button>
+ </div>
+ <p class="tabcap" id="tabcap"></p>
+ <div class="frame reveal"><div class="bar"><i></i><i></i><i></i><span class="url" id="durl">crewday · Sunday Table Café</span><a href="../?demo#clock" id="dopen" target="_blank" rel="noopener" style="margin-left:auto;font-weight:700;font-size:14px;color:var(--terra)" data-t="openFull">Buka layar penuh ↗</a></div>
+  <iframe id="dframe" title="Crewday live demo" src="about:blank" loading="lazy"></iframe></div>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
+ <div class="head reveal"><div><span class="kicker" data-t="sK">Cara mulai</span><h2 data-t="sH">Jalan hari ini juga.</h2></div><p class="lead" data-t="sP">Tidak ada server, tidak ada instalasi. Data tersimpan di Google Sheet dan Google Drive milik cafe kamu sendiri.</p></div>
+ <div class="grid g3">
+  <div class="step reveal"><div class="n">1</div><h3 data-t="s1h">Sambungkan Google</h3><p data-t="s1p">Kami pasang untuk kamu, atau ikuti wizard 10 menit: salin template, klik Deploy, tempel link.</p></div>
+  <div class="step reveal"><div class="n">2</div><h3 data-t="s2h">Isi tim & lokasi</h3><p data-t="s2p">Ketik nama tim per area, jam shift, kode manager, dan titik lokasi cafe. Template cafe langsung terpasang.</p></div>
+  <div class="step reveal"><div class="n">3</div><h3 data-t="s3h">Bagikan link tim</h3><p data-t="s3p">Kirim link atau QR ke grup tim, atau pasang tablet di dekat kasir. Selesai.</p></div>
+ </div>
+</div></section>
+
+<section class="pricing" id="harga"><div class="wrap">
+ <div class="head reveal"><div><span class="kicker" data-t="prK">Harga</span><h2 data-t="prH">Bayar sekali. Tanpa biaya per karyawan.</h2></div>
+  <div class="cur" id="cur"><button data-c="IDR" class="on">IDR</button><button data-c="AED">AED</button><button data-c="USD">USD</button></div></div>
+ <div class="grid g3" id="plans"></div>
+ <div class="save reveal"><div><div data-t="svT" style="font-weight:700">Bandingkan dengan aplikasi absensi berlangganan</div><div style="color:var(--mute)" data-t="svP">Aplikasi HR umumnya menagih per karyawan per bulan. Dengan 12 orang, itu bisa jadi biaya tetap tiap bulan selamanya.</div></div><b id="saveAmt"></b></div>
+</div></section>
+
+<section id="faq"><div class="wrap" style="max-width:860px">
+ <span class="kicker reveal">FAQ</span><h2 class="reveal" style="margin-bottom:34px" data-t="qH">Pertanyaan yang sering ditanya</h2>
+ <details><summary data-t="q1">Perlu beli mesin atau tablet khusus?</summary><p data-t="a1q">Tidak. Bisa di HP masing-masing staf atau satu tablet/HP bersama di dekat kasir. Cukup browser dan internet.</p></details>
+ <details><summary data-t="q2">Datanya disimpan di mana?</summary><p data-t="a2q">Di Google Sheet dan Google Drive milik cafe kamu sendiri. Kami tidak menyimpan data tim kamu. Kamu bisa buka, filter dan download kapan saja.</p></details>
+ <details><summary data-t="q3">Bagaimana mencegah titip absen?</summary><p data-t="a3q">Setiap clock in dan clock out wajib selfie langsung dari kamera dan lokasi GPS. Kalau di luar radius cafe, absen ditolak. Manager bisa lihat foto dan jarak di timesheet.</p></details>
+ <details><summary data-t="q4">Bisa diubah sesuai cafe saya?</summary><p data-t="a4q">Bisa. Nama area, aktivitas, checklist, log, jam kerja harian, toleransi telat, warna dan nama usaha bisa diatur di Settings.</p></details>
+ <details><summary data-t="q5">Kalau punya lebih dari satu outlet?</summary><p data-t="a5q">Tiap outlet punya link dan Google Sheet sendiri, jadi datanya rapi terpisah. Paket Multi-outlet sudah termasuk pemasangan untuk beberapa outlet.</p></details>
+ <details><summary data-t="q6">Ada biaya bulanan?</summary><p data-t="a6q">Tidak wajib. Aplikasinya bayar sekali. Google Sheet gratis. Paket Care bulanan opsional kalau kamu mau dibantu ubah checklist, tambah outlet atau support prioritas.</p></details>
+</div></section>
+
+<div class="final reveal"><h2 data-t="fnH">Siap bikin tim cafe lebih rapi?</h2><p data-t="fnP">Coba demonya dua menit. Kalau cocok, kami pasang untuk cafe kamu.</p>
+ <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a class="btn g" href="../?demo#clock" target="_blank" rel="noopener" data-t="tryLive">Coba demo langsung →</a><a class="btn o" href="#" data-buy="Siap Pakai" data-t="talk">Pesan sekarang</a></div></div>
+
+<footer><div class="wrap"><span>© <span id="yr"></span> Crewday for Cafés</span><span><a href="../start.html" data-t="diy">Wizard setup mandiri</a> · <a href="../?demo#clock" data-t="nDemo">Demo</a></span></div></footer>
+
+<script>
+/* ===== Edit these to sell: contact and prices ===== */
+const CONTACT = { whatsapp: '', email: '' };   // e.g. whatsapp: '971501234567' (country code, no +), email: 'hello@yourdomain.com'
+const PRICES = {
+ IDR: { sym: 'Rp ', diy: '349rb', ready: '1,25jt', multi: '2,9jt', care: '199rb', perHead: 25000, fmt: n => 'Rp ' + Math.round(n / 1000) + 'rb' },
+ AED: { sym: 'AED ', diy: '99', ready: '349', multi: '799', care: '59', perHead: 15, fmt: n => 'AED ' + n },
+ USD: { sym: '$', diy: '29', ready: '95', multi: '219', care: '15', perHead: 4, fmt: n => '$' + n }
+};
+/* =================================================== */
+const T = {
+ id: {},
+ en: {
+  nFeat: 'Features', nDemo: 'Demo', nPrice: 'Pricing', tryShort: 'Try the demo',
+  heroK: 'Attendance & ops for café teams', heroH: 'From kitchen to cashier, <em>everything on record.</em>',
+  heroP: 'Your team taps their name, takes a selfie and they are in. You see who is in the kitchen, on the bar and at the till, plus cleaning checklists, fridge temperatures and hours, all from your phone. No fingerprint machine, no per-employee fees.',
+  tryLive: 'Try the live demo →', seePrice: 'See pricing', c1: '📸 Selfie + GPS', c2: '🗓️ Rota & days off', c3: '🧽 Cleaning checklists', c4: '🌡️ Kitchen temp logs', c5: '📊 Weekly reports',
+  fl1: 'Rina clocked in 06:58', fl1b: 'Kitchen · 12 m from the café', fl2: 'Reach-in 6.8 °C', fl2b: 'Out of range, action logged',
+  p1: 'Buddy punching', p2: 'Rotas in WhatsApp groups', p3: 'Lost paper checklists', p4: 'Fridge temps never logged', p5: 'Hours added up by hand',
+  fK: 'Features', fH: 'Everything a café team needs, in one link.', fP: 'Built for busy teams: big buttons, works on a phone or a shared tablet at the counter, nothing to install.',
+  f1h: 'No buddy punching', f1p: 'A selfie and GPS location at every clock in and out. Clocking only works within the radius you set around the café.',
+  f2h: 'Three big buttons', f2p: 'Clock in, Break, Clock out. Staff tap their name on a shared tablet. The workday (say 9 hours) is tracked for you.',
+  f3h: 'Rota, days off & PH', f3p: 'Monthly roster with weekly days off and public holidays. Staff request time off from their phone, the manager gets an email and approves in one tap.',
+  f4h: 'Cleaning checklists', f4p: 'Kitchen, bar, front of house, restrooms. Weekly rotating person in charge, daily and deep-clean tasks, signed off by the manager.',
+  f5h: 'Temperature & waste logs', f5p: 'Chiller, freezer and hot-holding temperatures, food waste, espresso dial-in, cash-up. Out-of-range numbers turn red.',
+  f6h: 'Payroll-ready reports', f6p: 'Hours, overtime, late arrivals and breaks per person, weekly or monthly. Copy as CSV for payroll.',
+  aK: 'One team, four areas', aH: 'Every area has its own jobs.', aP: 'The café template is ready: activities, checklists and logs for each area. Just add your team.',
+  a1: 'Chefs, cooks, stewards', a2: 'Baristas', a3: 'Cashiers, servers', a4: 'Cleaners',
+  dK: 'Live demo', dH: 'Meet Sunday Table Café.', dP: 'A simulated café with 12 people. The data is live: some are working, some on break, some off today. Click anything, nothing is saved. Manager code: 1234.',
+  t3: '🗓️ Schedule', t4: '🧽 Checklists', t5: '🌡️ Logs', t6: '📊 Reports', openFull: 'Open full screen ↗',
+  sK: 'Getting started', sH: 'Up and running today.', sP: 'No servers, nothing to install. Data lives in your café’s own Google Sheet and Google Drive.',
+  s1h: 'Connect Google', s1p: 'We set it up for you, or follow the 10-minute wizard: copy the template, click Deploy, paste the link.',
+  s2h: 'Add team & location', s2p: 'Type your team per area, shift times, a manager code and the café location. The café template is installed for you.',
+  s3h: 'Share the team link', s3p: 'Send the link or QR code to the team chat, or put a tablet by the till. Done.',
+  prK: 'Pricing', prH: 'Pay once. No per-employee fees.', svT: 'Compare with subscription attendance apps', svP: 'HR apps usually charge per employee per month. With 12 people that becomes a fixed monthly bill, forever.',
+  qH: 'Frequently asked questions',
+  q1: 'Do I need a special device?', a1q: 'No. Staff can use their own phones, or one shared tablet or phone at the counter. A browser and internet are enough.',
+  q2: 'Where is the data stored?', a2q: 'In your café’s own Google Sheet and Google Drive. We never store your team’s data. Open, filter and download it any time.',
+  q3: 'How do you stop buddy punching?', a3q: 'Every clock in and out needs a live camera selfie and GPS location. Outside the café radius, clocking is refused. Managers see the photo and distance in the timesheet.',
+  q4: 'Can I adapt it to my café?', a4q: 'Yes. Areas, activities, checklists, logs, workday length, late grace, colour and business name are all in Settings.',
+  q5: 'What if I have more than one outlet?', a5q: 'Each outlet gets its own link and Google Sheet, so data stays separate. The Multi-outlet plan includes setup for several outlets.',
+  q6: 'Is there a monthly fee?', a6q: 'Not required. You pay once and Google Sheets is free. The optional monthly Care plan is for checklist changes, new outlets and priority support.',
+  fnH: 'Ready for a tidier café team?', fnP: 'Try the demo for two minutes. If it fits, we set it up for your café.', talk: 'Order now', diy: 'Self-setup wizard'
+ }
+};
+const PLANS = l => {
+ const id = l === 'id';
+ return [
+  { k: 'diy', name: id ? 'Mandiri' : 'Self-setup', sub: id ? 'Untuk yang suka mengatur sendiri. Ikuti wizard 10 menit.' : 'For hands-on owners. Follow the 10-minute wizard.', once: true,
+    f: id ? ['Template cafe lengkap (4 area)', 'Wizard setup + panduan bergambar', 'Selfie, GPS, jadwal, checklist, log, laporan', 'Support email 30 hari'] : ['Full café template (4 areas)', 'Setup wizard + picture guide', 'Selfie, GPS, rota, checklists, logs, reports', '30 days email support'],
+    cta: id ? 'Beli & setup sendiri' : 'Buy & self-setup' },
+  { k: 'ready', hot: true, name: id ? 'Siap Pakai' : 'Done for you', sub: id ? 'Kami pasang semuanya. Kamu tinggal bagikan link ke tim.' : 'We set up everything. You just share the link with your team.', once: true,
+    f: id ? ['Semua di paket Mandiri', 'Kami pasang Google Sheet & tim kamu', 'Checklist & log disesuaikan menu cafe', 'Training 30 menit via video call', 'Poster QR untuk tim', 'Support WhatsApp 3 bulan'] : ['Everything in Self-setup', 'We set up your Google Sheet & team', 'Checklists & logs tailored to your menu', '30-minute training on video call', 'QR poster for the team', '3 months WhatsApp support'],
+    cta: id ? 'Pesan Siap Pakai' : 'Order Done for you' },
+  { k: 'multi', name: 'Multi-outlet', sub: id ? 'Untuk grup cafe. Tiap outlet terpisah, satu cara kerja.' : 'For café groups. Each outlet separate, one way of working.', once: true, from: true,
+    f: id ? ['Semua di paket Siap Pakai', 'Sampai 3 outlet (tambah outlet bisa)', 'Template seragam untuk semua outlet', 'Support WhatsApp 6 bulan'] : ['Everything in Done for you', 'Up to 3 outlets (more on request)', 'One template across all outlets', '6 months WhatsApp support'],
+    cta: id ? 'Hubungi kami' : 'Talk to us' }
+ ];
+};
+let LANG = 'id', CUR = 'IDR';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+$$('[data-t]').forEach(e => { T.id[e.dataset.t] = e.dataset.html !== undefined ? e.innerHTML : e.textContent; });
+function contactUrl(plan) {
+ const msg = (LANG === 'id' ? 'Halo, saya tertarik dengan Crewday for Cafés, paket ' : 'Hi, I am interested in Crewday for Cafés, plan ') + plan + '.';
+ if (CONTACT.whatsapp) return 'https://wa.me/' + CONTACT.whatsapp.replace(/\D/g, '') + '?text=' + encodeURIComponent(msg);
+ if (CONTACT.email) return 'mailto:' + CONTACT.email + '?subject=' + encodeURIComponent('Crewday for Cafés · ' + plan) + '&body=' + encodeURIComponent(msg);
+ return '../start.html';
+}
+function renderPlans() {
+ const P = PRICES[CUR], id = LANG === 'id';
+ $('#plans').innerHTML = PLANS(LANG).map(p => '<div class="plan' + (p.hot ? ' hot' : '') + ' reveal in">' + (p.hot ? '<span class="tag">' + (id ? 'Paling laris' : 'Most popular') + '</span>' : '') +
+  '<h3>' + p.name + '</h3><p class="sub">' + p.sub + '</p><div class="price">' + (p.from ? '<small style="margin:0 6px 0 0">' + (id ? 'mulai' : 'from') + '</small>' : '') + P.sym + P[p.k] + '<small class="once">' + (id ? 'sekali bayar' : 'one-time') + '</small></div>' +
+  (p.k !== 'diy' ? '<div class="addon">+ Care ' + P.sym + P.care + (id ? '/bulan, opsional' : '/month, optional') + '</div>' : '<div class="addon">&nbsp;</div>') +
+  '<ul>' + p.f.map(x => '<li>' + x + '</li>').join('') + '</ul><a class="btn ' + (p.hot ? 'g' : 'p') + '" href="' + contactUrl(p.name) + '" target="_blank" rel="noopener">' + p.cta + '</a></div>').join('');
+ $('#saveAmt').textContent = '≈ ' + P.fmt(P.perHead * 12) + (id ? '/bulan' : '/month');
+ $$('[data-buy]').forEach(a => { a.href = contactUrl(a.dataset.buy); a.target = '_blank'; });
+}
+const CAP = {
+ id: { clock: 'Layar depan: tap nama, lalu Clock in, Break atau Clock out. Selfie dan GPS disimulasikan di demo.', dashboard: 'Siapa kerja, siapa break, siapa telat, checklist dan log hari ini.', schedule: 'Roster bulanan, libur mingguan, PH dan permintaan libur yang menunggu approve.', checklists: 'Checklist per area dengan PIC bergilir. Centang tugas, manager tanda tangan.', logs: 'Suhu kulkas, food waste, dial-in bar, cash-up. Di luar batas jadi merah.', reports: 'Jam kerja, lembur, telat per orang, recap per area. Salin CSV untuk gaji.' },
+ en: { clock: 'Front screen: tap a name, then Clock in, Break or Clock out. Selfie and GPS are simulated in the demo.', dashboard: 'Who is working, on break or late, plus today’s checklists and logs.', schedule: 'Monthly roster, weekly days off, PH and time-off requests waiting for approval.', checklists: 'Per-area checklists with a rotating person in charge. Tick tasks, the manager signs off.', logs: 'Fridge temps, food waste, bar dial-in, cash-up. Out of range turns red.', reports: 'Hours, overtime and late arrivals per person, recap per area. Copy CSV for payroll.' }
+};
+let tab = 'clock';
+function setTab(h) { tab = h; $$('#dtabs button').forEach(b => b.classList.toggle('on', b.dataset.h === h)); $('#tabcap').textContent = CAP[LANG][h];
+ const f = $('#dframe'); const u = '../?demo&embed#' + h; if (f.dataset.on) { try { f.contentWindow.location.hash = h; } catch (e) { f.src = u; } } $('#dopen').href = '../?demo#' + h; }
+$('#dtabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.h); };
+function setLang(l) { LANG = l; document.documentElement.lang = l; $$('#lang button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
+ $$('[data-t]').forEach(e => { const v = T[l][e.dataset.t] ?? T.id[e.dataset.t]; if (v == null) return; if (e.dataset.html !== undefined) e.innerHTML = v; else e.textContent = v; });
+ if (l === 'en' && CUR === 'IDR') setCur('USD', true); if (l === 'id' && CUR === 'USD') setCur('IDR', true);
+ renderPlans(); setTab(tab); try { localStorage.setItem('cdLang', l); } catch (e) {} }
+function setCur(c, quiet) { CUR = c; $$('#cur button').forEach(b => b.classList.toggle('on', b.dataset.c === c)); if (!quiet) renderPlans(); }
+$('#lang').onclick = e => { const b = e.target.closest('button'); if (b) setLang(b.dataset.l); };
+$('#cur').onclick = e => { const b = e.target.closest('button'); if (b) setCur(b.dataset.c); };
+$('#yr').textContent = new Date().getFullYear();
+let L0 = 'id'; try { L0 = localStorage.getItem('cdLang') || (/^id\b/i.test(navigator.language) ? 'id' : 'en'); } catch (e) {}
+try { if (/Dubai|Muscat|Riyadh|Qatar/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)) CUR = 'AED'; } catch (e) {}
+setCur(CUR, true); setLang(L0);
+// load the big demo iframe when it scrolls into view
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { if (e.target.id === 'dframe' && !e.target.dataset.on) { e.target.src = '../?demo&embed#' + tab; e.target.dataset.on = 1; } else e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '200px' });
+$$('.reveal').forEach(e => io.observe(e)); io.observe($('#dframe'));
+</script>
+</body>
+</html>

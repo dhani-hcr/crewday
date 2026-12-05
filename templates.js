@@ -98,6 +98,110 @@ window.CREW_TEMPLATES = {
    ]
   }
  },
+ cafe: {
+  label: 'Café with kitchen',
+  team: [
+   { id: 'chef1', name: 'Rina', group: 'kitchen', shift: '07:00', target: 9 },
+   { id: 'cook1', name: 'Marco', group: 'kitchen', shift: '07:00', target: 9 },
+   { id: 'cook2', name: 'Dewi', group: 'kitchen', shift: '11:00', target: 9 },
+   { id: 'steward1', name: 'Agus', group: 'kitchen', shift: '08:00', target: 9 },
+   { id: 'barista1', name: 'Maya', group: 'bar', shift: '06:30', target: 9 },
+   { id: 'barista2', name: 'Omar', group: 'bar', shift: '06:30', target: 9 },
+   { id: 'barista3', name: 'Sinta', group: 'bar', shift: '13:00', target: 9 },
+   { id: 'cashier1', name: 'Lala', group: 'foh', shift: '07:00', target: 9 },
+   { id: 'server1', name: 'Ken', group: 'foh', shift: '08:00', target: 9 },
+   { id: 'server2', name: 'Nadia', group: 'foh', shift: '13:00', target: 9 },
+   { id: 'clean1', name: 'Joko', group: 'clean', shift: '06:00', target: 9 },
+   { id: 'clean2', name: 'Priya', group: 'clean', shift: '14:00', target: 9 }
+  ],
+  config: {
+   business: 'My Café', tz: 'Asia/Dubai', color: '#C2552D', lateGrace: 10, dayHours: 9, rotationStart: '2026-11-30',
+   groups: [
+    { id: 'kitchen', name: 'Kitchen', color: '#C2552D', acts: [
+      { k: 'prep', n: 'Prep & mise en place' }, { k: 'line', n: 'Line / service' }, { k: 'pastry', n: 'Pastry & baking', u: 'trays' },
+      { k: 'receive', n: 'Receiving deliveries' }, { k: 'dish', n: 'Dishwashing' }, { k: 'kclean', n: 'Kitchen cleaning' } ] },
+    { id: 'bar', name: 'Bar', color: '#7A4A2E', acts: [
+      { k: 'bar', n: 'Bar shift', u: 'cups' }, { k: 'open', n: 'Opening setup' }, { k: 'dial', n: 'Dial-in & calibration' },
+      { k: 'batch', n: 'Cold brew & syrups', u: 'L' }, { k: 'bclean', n: 'Bar cleaning' } ] },
+    { id: 'foh', name: 'Front of house', color: '#2F6B5B', acts: [
+      { k: 'cashier', n: 'Cashier' }, { k: 'floor', n: 'Floor service' }, { k: 'online', n: 'Online orders', u: 'orders' },
+      { k: 'cashup', n: 'Cash-up & closing' } ] },
+    { id: 'clean', name: 'Cleaning', color: '#4E5F86', acts: [
+      { k: 'dining', n: 'Dining area' }, { k: 'restroom', n: 'Restrooms' }, { k: 'trash', n: 'Trash & recycling' }, { k: 'deep', n: 'Deep cleaning' } ] }
+   ],
+   checklists: [
+    { id: 'kitchen', name: 'Kitchen hygiene', group: 'kitchen',
+      note: 'Raw and ready-to-eat food stay apart. Label everything with name and date. When in doubt, throw it out.',
+      roles: [ { label: 'Chef in charge', members: ['chef1', 'cook1'] }, { label: 'Closing', members: ['cook2', 'steward1'] } ],
+      items: [
+       { t: 'Hand-wash sinks stocked: soap, paper towels, sanitiser', days: 'daily' },
+       { t: 'Fridges and freezer checked and logged (see Logs)', days: 'daily' },
+       { t: 'Prep boards colour-coded, washed and sanitised after use', days: 'daily' },
+       { t: 'All prepped food covered, labelled and dated', days: 'daily' },
+       { t: 'Grill, flat-top and fryer cleaned at closing', days: 'daily' },
+       { t: 'Floor swept and mopped, drains cleared', days: 'daily' },
+       { t: 'Bins emptied and lined, bin area washed', days: 'daily' },
+       { t: 'Deep clean: walk-in chiller shelves, seals and floor', days: [1] },
+       { t: 'Deep clean: oven, hood filters and backsplash', days: [3] },
+       { t: 'Fryer oil changed, fryer boiled out', days: [5] },
+       { t: 'Stock rotation (FIFO) check, expired items discarded', days: [6] },
+       { t: 'Monthly: pest control check, hood and duct service booked', days: 'first-mon' } ] },
+    { id: 'bar', name: 'Bar opening & closing', group: 'bar',
+      roles: [ { label: 'PIC', members: ['barista1', 'barista2'] }, { label: 'Closing', members: ['barista3'] } ],
+      items: [
+       { t: 'Espresso dialled in, first shots tasted and logged', days: 'daily' },
+       { t: 'Milk, alt-milks and syrups checked for dates', days: 'daily' },
+       { t: 'Groups backflushed, steam wands purged and wiped', days: 'daily' },
+       { t: 'Grinders brushed, hoppers checked', days: 'daily' },
+       { t: 'Ice machine scoop washed, bin checked', days: 'daily' },
+       { t: 'Counter, fridges and floor cleaned at closing', days: 'daily' },
+       { t: 'Deep clean: portafilters and baskets soaked', days: [2] },
+       { t: 'Deep clean: grinders, ice machine sanitised', days: [4] },
+       { t: 'Monthly: water filter checked, machine descaled', days: 'first-mon' } ] },
+    { id: 'foh', name: 'Front of house', group: 'foh',
+      roles: [ { label: 'Floor lead', members: ['cashier1', 'server1'] } ],
+      items: [
+       { t: 'Opening float counted and signed', days: 'daily' },
+       { t: 'Tables, chairs and menus wiped', days: 'daily' },
+       { t: 'Display case filled, labels and prices correct', days: 'daily' },
+       { t: 'Delivery tablets on and menus in sync', days: 'daily' },
+       { t: 'Cash-up done, difference noted', days: 'daily' },
+       { t: 'Windows and door glass cleaned', days: [1, 4] },
+       { t: 'Plants watered, outdoor seating checked', days: [3, 6] } ] },
+    { id: 'restroom', name: 'Restrooms & dining', group: 'clean',
+      roles: [ { label: 'PIC', members: ['clean1', 'clean2'] } ],
+      items: [
+       { t: 'Restrooms cleaned and checked every 2 hours', days: 'daily' },
+       { t: 'Soap, tissue and toilet paper refilled', days: 'daily' },
+       { t: 'Dining floor swept and mopped', days: 'daily' },
+       { t: 'Trash and recycling taken out', days: 'daily' },
+       { t: 'Tile grout scrubbed, mirrors and fans cleaned', days: [2] },
+       { t: 'High dusting: lights, shelves, AC vents', days: [5] } ] }
+   ],
+   forms: [
+    { id: 'temps', name: 'Fridge & freezer temperatures', group: 'kitchen', note: 'Record at opening and before closing. If a value is out of range, move the food, write the action and tell the chef.',
+      fields: [ { k: 'walkin', n: 'Walk-in chiller', type: 'number', unit: '°C', min: 0, max: 5, agg: 'avg' },
+                { k: 'reachin', n: 'Reach-in fridge', type: 'number', unit: '°C', min: 0, max: 5, agg: 'avg' },
+                { k: 'freezer', n: 'Freezer', type: 'number', unit: '°C', max: -18, agg: 'avg' },
+                { k: 'hot', n: 'Hot holding', type: 'number', unit: '°C', min: 63, agg: 'avg' },
+                { k: 'notes', n: 'Notes / action taken', type: 'text' } ] },
+    { id: 'waste', name: 'Food waste', group: 'kitchen', note: 'Weigh what is thrown away at closing. It shows where money is lost.',
+      fields: [ { k: 'kitchen', n: 'Kitchen waste', type: 'number', unit: 'kg', max: 3, agg: 'sum' },
+                { k: 'pastry', n: 'Unsold pastries', type: 'number', unit: 'pcs', max: 8, agg: 'sum' },
+                { k: 'milk', n: 'Milk wasted', type: 'number', unit: 'L', max: 2, agg: 'sum' },
+                { k: 'notes', n: 'Notes', type: 'text' } ] },
+    { id: 'bar_daily', name: 'Bar daily readings', group: 'bar',
+      fields: [ { k: 'dose', n: 'Espresso dose', type: 'number', unit: 'g', min: 17.5, max: 18.5, agg: 'avg' },
+                { k: 'time', n: 'Shot time', type: 'number', unit: 's', min: 25, max: 32, agg: 'avg' },
+                { k: 'chiller', n: 'Milk chiller', type: 'number', unit: '°C', min: 0, max: 5, agg: 'avg' },
+                { k: 'notes', n: 'Notes', type: 'text' } ] },
+    { id: 'sales', name: 'Daily cash-up', group: 'foh',
+      fields: [ { k: 'covers', n: 'Customers served', type: 'number', agg: 'sum' },
+                { k: 'diff', n: 'Cash difference', type: 'number', min: -5, max: 5, agg: 'sum' },
+                { k: 'notes', n: 'Notes', type: 'text' } ] }
+   ]
+  }
+ },
  blank: {
   label: 'Blank (any business)',
   config: { business: 'My Business', tz: 'Asia/Dubai', color: '#3a5a8c', lateGrace: 10, dayHours: 9, rotationStart: '2026-11-30',
