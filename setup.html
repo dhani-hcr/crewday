@@ -16,11 +16,11 @@ button,a.btn{display:inline-block;border:0;border-radius:12px;padding:11px 18px;
 <ol>
  <li>Create a new, empty Google Sheet (<a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>) and give it a name.</li>
  <li>In the sheet, open <b>Extensions → Apps Script</b>. Delete the sample code that is there.</li>
- <li>Copy the script below and paste it in. On the first lines, change <code>MANAGER_CODE</code> to your own secret code (managers type it to edit settings and timesheets). Click <b>Save</b>.
+ <li>Copy the script below and paste it in. Click <b>Save</b>.
   <p><button id="cp">Copy script</button> <span id="cpm"></span></p><pre id="code">Loading…</pre></li>
  <li>Click <b>Deploy → New deployment</b>. Choose type <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Click <b>Deploy</b>, then <b>Authorize access</b> and allow it (Google may show "unverified app": click Advanced → Go to project).</li>
  <li>Copy the <b>Web app URL</b> (it ends with <code>/exec</code>).</li>
- <li>Open <a href="./">the app</a>, paste the URL in "Connect your Google Sheet", then go to <b>Settings</b>: unlock with your manager code, set the business name, work location, team and templates.</li>
+ <li>Open <a href="./">the app</a>, paste the URL in "Connect your Google Sheet", then go to <b>Settings</b>: the first code you type in "Manager code" becomes your manager code, set the business name, work location, team and templates.</li>
  <li>Share the <b>Team link</b> from Settings with your team. It opens the app already connected.</li>
 </ol>
 <p class="note">After you change the script later, use <b>Deploy → Manage deployments → Edit → New version</b> so the same URL keeps working.</p>

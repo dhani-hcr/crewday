@@ -566,7 +566,7 @@ document.addEventListener('change',ev=>{
 document.addEventListener('input',ev=>{const f=ev.target.closest('form[data-form]');if(f)calcForm(f)});
 document.addEventListener('submit',ev=>{
  const fm=ev.target;
- if(fm.id==='mgrForm'){ev.preventDefault();const c=$('#mgrCode').value;busy(true,'Checking…');apiPost({op:'admin',code:c,kind:'verify'}).then(()=>{mgr=c;try{sessionStorage.setItem('crewMgr',c)}catch(e){}rSet()}).catch(e=>{$('#mgrMsg').textContent=e.message}).finally(()=>busy(false));return}
+ if(fm.id==='mgrForm'){ev.preventDefault();const c=$('#mgrCode').value;busy(true,'Checking…');apiPost({op:'admin',code:c,kind:'verify'}).then(j=>{if(j.created)alert2('Manager code created. Keep it safe: you need it to change settings and timesheets.');mgr=c;try{sessionStorage.setItem('crewMgr',c)}catch(e){}rSet()}).catch(e=>{$('#mgrMsg').textContent=e.message}).finally(()=>busy(false));return}
  if(fm.id==='conForm'){ev.preventDefault();const u=$('#conUrl').value.trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){$('#conErr').textContent='That does not look like an Apps Script Web app URL (…/exec).';return}try{localStorage.setItem('crewApi',u)}catch(e){}API=u;load();return}
  if(fm.dataset.form){ev.preventDefault();const f=C.forms.find(x=>x.id===fm.dataset.form);const data={};let any=false;
   f.fields.forEach(fd=>{if(fd.type==='calc')return;const v=fm.querySelector('[data-k="'+fd.k+'"]').value.trim();if(v!==''){any=true;data[fd.k]=fd.type==='number'?Number(v):v}});

@@ -1,10 +1,10 @@
 /**
  * Crewday team clock: backend in Google Sheets + Google Drive.
  * Paste this whole file into Extensions > Apps Script of an empty Google Sheet,
- * change MANAGER_CODE below, then Deploy > New deployment > Web app
- * (Execute as: Me, Who has access: Anyone).
+ * then Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
+ * The first manager code typed in the app's Settings becomes the manager code
+ * (stored scrambled in Script Properties). To reset it, run resetManagerCode() here.
  */
-const MANAGER_CODE = 'ganti-kode-ini';   // code the manager types to edit team, location and timesheets
 const PHOTO_FOLDER = 'Crewday selfies';
 let TZ = 'Asia/Dubai';   // replaced by the time zone saved in Settings
 
@@ -24,6 +24,9 @@ const DEFAULT_TEAM = [
 ];
 
 function setup() { Object.keys(TABS).forEach(sheet_); }
+function resetManagerCode() { PropertiesService.getScriptProperties().deleteProperty('MGR'); }
+function hash_(code) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'crewday:' + code)); }
+function mgrOk_(code) { const h = PropertiesService.getScriptProperties().getProperty('MGR'); return !!h && typeof code === 'string' && hash_(code) === h; }
 
 function sheet_(name) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -108,7 +111,13 @@ function doPost(e) {
     if (b.op === 'check') return out_(check_(b));
     if (b.op === 'log') return out_(log_(b));
     if (b.op === 'admin') {
-      if (!MANAGER_CODE || b.code !== MANAGER_CODE) return out_({ error: 'Wrong manager code' });
+      const props = PropertiesService.getScriptProperties();
+      if (b.kind === 'verify' && !props.getProperty('MGR')) {
+        if (typeof b.code !== 'string' || b.code.length < 4) return out_({ error: 'Choose a manager code of at least 4 characters' });
+        props.setProperty('MGR', hash_(b.code));
+        return out_({ ok: true, created: true });
+      }
+      if (!mgrOk_(b.code)) return out_({ error: 'Wrong manager code' });
       return out_(admin_(b));
     }
     return out_({ error: 'Unknown request' });
@@ -173,7 +182,7 @@ function clock_(b) {
 
 function check_(b) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date) || !/^[a-z0-9_-]{1,30}$/i.test(b.list || '') || !/^(\d{1,3}|signoff|note)$/.test(String(b.item))) throw new Error('Bad request');
-  if (String(b.item) === 'signoff' && b.code !== MANAGER_CODE) throw new Error('Only the manager can sign off');
+  if (String(b.item) === 'signoff' && !mgrOk_(b.code)) throw new Error('Only the manager can sign off');
   const sh = sheet_('Checklist');
   const hit = rows_('Checklist').filter(r => asDay_(r.date) === b.date && String(r.list) === b.list && String(r.item) === String(b.item))[0];
   if (hit) sh.deleteRow(hit._row);
@@ -185,7 +194,7 @@ function log_(b) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date) || !/^[a-z0-9_-]{1,30}$/i.test(b.form || '')) throw new Error('Bad request');
   const sh = sheet_('Logs');
   if (b.del) {
-    if (b.code !== MANAGER_CODE) throw new Error('Only the manager can delete');
+    if (!mgrOk_(b.code)) throw new Error('Only the manager can delete');
     const hit = rows_('Logs').filter(r => String(r.id) === String(b.id))[0];
     if (hit) sh.deleteRow(hit._row);
     return { ok: true };
