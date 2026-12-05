@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Crewday · team clock</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0C0D0E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="DK">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="config.js"></script>
@@ -127,6 +135,11 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,Menlo,monospace
 .scroll{overflow-x:auto}
 @media(prefers-reduced-motion:reduce){.mem{transition:none}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;color:var(--soft);font-size:12px}.stack td:empty{display:none}}
+.inst{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:60;max-width:460px;margin:0 auto;background:#0C0D0E;color:#fff;border-radius:16px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 28px #0005}
+.inst img{width:42px;height:42px;border-radius:10px;flex:none}.inst div{flex:1;font-size:14px;line-height:1.35}.inst b{display:block;font-size:15px}
+.inst .btn{background:#D4F53C;color:#0C0D0E;min-height:40px;padding:8px 14px}.inst .x{background:none;border:0;color:#fff;opacity:.7;font-size:22px;line-height:1;padding:4px 6px;min-height:0;cursor:pointer}
+.inst svg{width:15px;height:18px;vertical-align:-3px;margin:0 1px}
+@media(display-mode:standalone){.inst{display:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -272,7 +285,7 @@ const actOf=(g,k)=>k==='work'?{k,n:'Working'}:k==='break'?{k,n:'Break'}:(grp(g).
 const num=v=>v===''||v===null||v===undefined||isNaN(Number(v))?null:Number(v);
 
 let API='';
-try{const q=new URLSearchParams(location.search).get('sheet');if(q&&/^https:\/\/script\.google(usercontent)?\.com\//.test(q)){localStorage.setItem('crewApi',q);history.replaceState(null,'',location.pathname+location.hash)}API=(window.CREW_API||'').trim()||localStorage.getItem('crewApi')||''}catch(e){API=(window.CREW_API||'').trim()}
+try{const q=new URLSearchParams(location.search).get('sheet');if(q&&/^https:\/\/script\.google(usercontent)?\.com\//.test(q))localStorage.setItem('crewApi',q);API=(window.CREW_API||'').trim()||localStorage.getItem('crewApi')||'';if(!window.CREW_API&&API&&q!==API)history.replaceState(null,'',location.pathname+'?sheet='+encodeURIComponent(API)+location.hash)}catch(e){API=(window.CREW_API||'').trim()}
 
 let schM=0,schDraft={};
 let S={team:[],entries:[],checks:{},logs:[],settings:{geo:null},sched:{},requests:[]},loaded=false,sel=null,wk=0,tsCell=null,panelErr='',mgr=null,draftTeam=null;
@@ -617,7 +630,7 @@ document.addEventListener('click',ev=>{
  else if(t.id==='bSave'){const tz=$('#bTz').value.trim();try{new Intl.DateTimeFormat('en',{timeZone:tz})}catch(e){$('#bMsg').textContent='Unknown time zone. Use a name like Asia/Dubai or Asia/Jakarta.';return}
   saveConfig({business:$('#bName').value.trim()||'My Business',tz,color:$('#bColor').value,lateGrace:Number($('#bLate').value)||0,dayHours:Number($('#bDay').value)||9,rotationStart:$('#bRot').value,sunday:!!$('#bSun').value}).then(ok=>ok&&($('#bMsg').textContent='Saved.'))}
  else if(t.id==='copyLink'){navigator.clipboard.writeText($('#teamLink').value).then(()=>t.textContent='Copied',()=>{$('#teamLink').select()})}
- else if(t.id==='disc'){try{localStorage.removeItem('crewApi')}catch(e){}location.reload()}
+ else if(t.id==='disc'){try{localStorage.removeItem('crewApi')}catch(e){}location.replace(location.pathname+location.hash)}
  else if(t.id==='tplLoad'){const c=TPL[$('#tplPick').value].config;$('#tplText').value=JSON.stringify({groups:c.groups,checklists:c.checklists,forms:c.forms},null,1);$('#tplMsg').textContent='Loaded. Check it, then Save template.'}
  else if(t.id==='tplSave'){let o;try{o=validTpl(JSON.parse($('#tplText').value))}catch(e){$('#tplMsg').textContent=e.message;return}$('#tplMsg').textContent='';saveConfig({groups:o.groups,checklists:o.checklists,forms:o.forms}).then(ok=>{if(ok){$('#tplText').blur();rSet()}})}
 });
@@ -633,7 +646,7 @@ document.addEventListener('input',ev=>{const f=ev.target.closest('form[data-form
 document.addEventListener('submit',ev=>{
  const fm=ev.target;
  if(fm.id==='mgrForm'){ev.preventDefault();const c=$('#mgrCode').value;busy(true,'Checking…');apiPost({op:'admin',code:c,kind:'verify'}).then(j=>{if(j.created)alert2('Manager code created. Keep it safe: you need it to change settings and timesheets.');mgr=c;try{sessionStorage.setItem('crewMgr',c)}catch(e){}rSet()}).catch(e=>{$('#mgrMsg').textContent=e.message}).finally(()=>busy(false));return}
- if(fm.id==='conForm'){ev.preventDefault();const u=$('#conUrl').value.trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){$('#conErr').textContent='That does not look like an Apps Script Web app URL (…/exec).';return}try{localStorage.setItem('crewApi',u)}catch(e){}API=u;load();return}
+ if(fm.id==='conForm'){ev.preventDefault();const u=$('#conUrl').value.trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){$('#conErr').textContent='That does not look like an Apps Script Web app URL (…/exec).';return}try{localStorage.setItem('crewApi',u)}catch(e){}API=u;history.replaceState(null,'',location.pathname+'?sheet='+encodeURIComponent(u)+location.hash);load();return}
  if(fm.dataset.form){ev.preventDefault();const f=C.forms.find(x=>x.id===fm.dataset.form);const data={};let any=false;
   f.fields.forEach(fd=>{if(fd.type==='calc')return;const v=fm.querySelector('[data-k="'+fd.k+'"]').value.trim();if(v!==''){any=true;data[fd.k]=fd.type==='number'?Number(v):v}});
   if(!any){fm.querySelector('[data-lerr]').textContent='Fill in at least one field.';return}
@@ -683,6 +696,24 @@ const poller=setInterval(()=>{if(document.hidden||$('#dlg').open||$('#camDlg').o
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 applyConfig(null);route();load();
 }
+</script>
+<script>
+/* Installable app: service worker, install button (Android/desktop) and Add to Home Screen hint (iPhone). */
+(function(){
+ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ if(standalone||/[?&]embed\b/.test(location.search))return;
+ const KEY='crewInstallHide',hidden=()=>{try{return Date.now()<Number(localStorage.getItem(KEY)||0)}catch(e){return false}};
+ function bar(html,onGo){if(hidden()||document.getElementById('inst'))return;const d=document.createElement('div');d.className='inst';d.id='inst';d.setAttribute('role','dialog');d.setAttribute('aria-label','Install app');
+  d.innerHTML='<img src="icons/icon-192.png" alt="">'+html+'<button type="button" class="x" aria-label="Not now">×</button>';document.body.appendChild(d);
+  d.querySelector('.x').onclick=()=>{try{localStorage.setItem(KEY,String(Date.now()+14*864e5))}catch(e){}d.remove()};
+  const g=d.querySelector('.go');if(g)g.onclick=()=>onGo(d)}
+ let ev=null;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;bar('<div><b>Install DK Team Clock</b>Opens full screen from your home screen.</div><button type="button" class="btn go">Install</button>',async d=>{d.remove();ev.prompt();try{await ev.userChoice}catch(x){}ev=null})});
+ addEventListener('appinstalled',()=>{const d=document.getElementById('inst');if(d)d.remove()});
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(ios)addEventListener('load',()=>setTimeout(()=>bar('<div><b>Add to Home Screen</b>Tap Share <svg viewBox="0 0 15 18" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="Share"><path d="M7.5 1v10M4 4.5 7.5 1 11 4.5M4.5 7.5H2v9h11v-9h-2.5"/></svg> then <b style="display:inline">Add to Home Screen</b>. In Chrome on iPhone, Share is at the top right.</div>'),1500));
+})();
 </script>
 </body>
 </html>
