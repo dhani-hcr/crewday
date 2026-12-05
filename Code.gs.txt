@@ -4,6 +4,8 @@
  * then Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
  * The first manager code typed in the app's Settings becomes the manager code
  * (stored scrambled in Script Properties). To reset it, run resetManagerCode() here.
+ * Day-off and PH requests are emailed to the manager email set in the app's Settings,
+ * or to the Google account that owns this script if none is set.
  */
 const PHOTO_FOLDER = 'Crewday selfies';
 let TZ = 'Asia/Dubai';   // replaced by the time zone saved in Settings
@@ -15,7 +17,9 @@ const TABS = {
             'in_ms', 'out_ms', 'edited'],
   Checklist: ['date', 'list', 'item', 'task', 'by', 'at_ms', 'at', 'note'],
   Logs: ['id', 'date', 'form', 'form_name', 'by', 'at', 'values', 'out_of_range', 'data_json', 'at_ms'],
-  Settings: ['key', 'value']
+  Settings: ['key', 'value'],
+  Schedule: ['date', 'member', 'name', 'status', 'note', 'by', 'at'],
+  Requests: ['id', 'created', 'member', 'name', 'type', 'from', 'to', 'reason', 'status', 'decided', 'created_ms']
 };
 const DEFAULT_TEAM = [
   ['roaster1', 'Roaster', 'roaster', '07:00', 8], ['barista1', 'Barista 1', 'barista', '07:00', 8],
@@ -37,7 +41,8 @@ function sheet_(name) {
     sh.setFrozenRows(1);
     if (name === 'Team') sh.getRange(2, 1, DEFAULT_TEAM.length, 5).setValues(DEFAULT_TEAM);
     if (name === 'Entries' || name === 'Logs') sh.getRange('B:B').setNumberFormat('@');
-    if (name === 'Checklist') sh.getRange('A:A').setNumberFormat('@');
+    if (name === 'Checklist' || name === 'Schedule') sh.getRange('A:A').setNumberFormat('@');
+    if (name === 'Requests') sh.getRange('F:G').setNumberFormat('@');
     if (name === 'Team') sh.getRange('D:D').setNumberFormat('@');
   }
   return sh;
@@ -97,7 +102,15 @@ function doGet(e) {
       .map(r => ({ date: asDay_(r.date), list: String(r.list), item: String(r.item), by: String(r.by), at: Number(r.at_ms), note: String(r.note || '') }));
     const logs = rows_('Logs').filter(r => { const d = asDay_(r.date); return r.id && d >= from && d <= to; })
       .map(r => { let data = {}; try { data = JSON.parse(r.data_json || '{}'); } catch (x) {} return { id: String(r.id), date: asDay_(r.date), form: String(r.form), by: String(r.by), at: Number(r.at_ms), data }; });
-    return out_({ ok: true, now: Date.now(), today, team: team_(), settings: { geo: settings.geo }, config: settings.config, entries, checks, logs });
+    const sf = /^\d{4}-\d{2}-\d{2}$/.test(p.sfrom || '') ? p.sfrom : from, st = /^\d{4}-\d{2}-\d{2}$/.test(p.sto || '') ? p.sto : to;
+    const schedule = rows_('Schedule').filter(r => { const d = asDay_(r.date); return r.member && d >= sf && d <= st; })
+      .map(r => ({ date: asDay_(r.date), member: String(r.member), status: String(r.status) }));
+    const cut = Date.now() - 90 * 864e5;
+    const requests = rows_('Requests').filter(r => r.id && (String(r.status) === 'pending' || Number(r.created_ms) > cut))
+      .map(r => ({ id: String(r.id), member: String(r.member), type: String(r.type), from: asDay_(r.from), to: asDay_(r.to), reason: String(r.reason || ''),
+        status: String(r.status), decided: String(r.decided || ''), at: Number(r.created_ms) }));
+    const mail = !!PropertiesService.getScriptProperties().getProperty('MGR_EMAIL');
+    return out_({ ok: true, now: Date.now(), today, team: team_(), settings: { geo: settings.geo, mail }, config: settings.config, entries, checks, logs, schedule, requests });
   } catch (err) { return out_({ error: String(err.message || err) }); }
 }
 
@@ -110,6 +123,7 @@ function doPost(e) {
     settings_();
     if (b.op === 'check') return out_(check_(b));
     if (b.op === 'log') return out_(log_(b));
+    if (b.op === 'request') return out_(request_(b));
     if (b.op === 'admin') {
       const props = PropertiesService.getScriptProperties();
       if (b.kind === 'verify' && !props.getProperty('MGR')) {
@@ -227,6 +241,34 @@ function admin_(b) {
     setKv_({ config: txt });
     return { ok: true };
   }
+  if (b.kind === 'sched') {
+    const team = team_(), sh = sheet_('Schedule'), rows = rows_('Schedule'), now = Date.now();
+    (b.changes || []).slice(0, 500).forEach(c => {
+      const m = team.filter(t => t.id === c.member)[0];
+      if (!m || !/^\d{4}-\d{2}-\d{2}$/.test(c.date || '')) return;
+      setSched_(sh, rows, c.date, m, c.status, 'manager', now);
+    });
+    return { ok: true };
+  }
+  if (b.kind === 'req-decide') {
+    const sh = sheet_('Requests'), H = TABS.Requests, hit = rows_('Requests').filter(r => String(r.id) === String(b.id))[0];
+    if (!hit) throw new Error('Request not found');
+    const ok = b.decision === 'approved';
+    sh.getRange(hit._row, H.indexOf('status') + 1).setValue(ok ? 'approved' : 'rejected');
+    sh.getRange(hit._row, H.indexOf('decided') + 1).setValue(fmtTime_(Date.now()));
+    if (ok) {
+      const m = team_().filter(t => t.id === String(hit.member))[0];
+      if (m) { const ss = sheet_('Schedule'), rows = rows_('Schedule'); days_(asDay_(hit.from), asDay_(hit.to)).forEach(d => setSched_(ss, rows, d, m, String(hit.type), 'request', Date.now())); }
+    }
+    return { ok: true };
+  }
+  if (b.kind === 'mail') {
+    const props = PropertiesService.getScriptProperties(), em = String(b.email || '').trim();
+    if (!em) { props.deleteProperty('MGR_EMAIL'); return { ok: true }; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) || em.length > 120) throw new Error('That email address does not look right');
+    props.setProperty('MGR_EMAIL', em);
+    return { ok: true };
+  }
   if (b.kind === 'entry-put' || b.kind === 'entry-del') {
     const sh = sheet_('Entries'), H = TABS.Entries, e = b.entry || {};
     const hit = rows_('Entries').filter(r => String(r.id) === String(b.id))[0];
@@ -243,4 +285,48 @@ function admin_(b) {
     return { ok: true };
   }
   throw new Error('Unknown request');
+}
+
+function days_(a, b) {
+  const out = [], d = new Date(a + 'T12:00:00Z'), end = new Date((b || a) + 'T12:00:00Z');
+  while (d <= end && out.length < 31) { out.push(d.toISOString().slice(0, 10)); d.setUTCDate(d.getUTCDate() + 1); }
+  return out;
+}
+function setSched_(sh, rows, date, m, status, by, now) {
+  const hit = rows.filter(r => asDay_(r.date) === date && String(r.member) === m.id)[0];
+  const st = ['off', 'ph', 'work'].indexOf(status) >= 0 ? status : '';
+  if (hit) {
+    if (st) sh.getRange(hit._row, 1, 1, 7).setValues([[date, m.id, m.name, st, '', by, fmtTime_(now)]]);
+    else sh.getRange(hit._row, 4).setValue('');
+  } else if (st) {
+    sh.appendRow([date, m.id, m.name, st, '', by, fmtTime_(now)]);
+    rows.push({ _row: sh.getLastRow(), date, member: m.id });
+  }
+}
+
+function request_(b) {
+  const m = team_().filter(t => t.id === b.member)[0];
+  if (!m) throw new Error('Unknown team member');
+  const type = b.type === 'ph' ? 'ph' : 'off';
+  const from = String(b.from || ''), to = String(b.to || b.from || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || to < from) throw new Error('Pick a valid date');
+  if (days_(from, to).length > 14) throw new Error('A request can cover at most 14 days');
+  const now = Date.now(), dayAgo = now - 864e5, rows = rows_('Requests').filter(r => Number(r.created_ms) > dayAgo);
+  if (rows.length >= 30 || rows.filter(r => String(r.member) === m.id).length >= 3) throw new Error('Too many requests today. Please ask your manager directly.');
+  const id = uid_(), reason = str_(b.reason, 300);
+  sheet_('Requests').appendRow([id, fmtTime_(now), m.id, m.name, type, from, to, reason, 'pending', '', now]);
+  const label = type === 'ph' ? 'PH (public holiday) off' : 'Day off';
+  const when = from === to ? from : from + ' to ' + to;
+  const link = /^https:\/\/[\w.-]+\/[\w\/.%?=&-]*$/.test(String(b.app || '')) && String(b.app).length < 400 ? String(b.app) + '#schedule' : '';
+  let mailed = false;
+  try {
+    const to_ = PropertiesService.getScriptProperties().getProperty('MGR_EMAIL') || Session.getEffectiveUser().getEmail();
+    if (to_) {
+      MailApp.sendEmail({ to: to_, subject: 'Crewday request: ' + m.name + ' · ' + label + ' · ' + when,
+        body: m.name + ' requested ' + label + ' on ' + when + '.\n' + (reason ? 'Reason: ' + reason + '\n' : '') +
+          '\nApprove or reject it in Crewday > Schedule' + (link ? ': ' + link : '.') + '\n' });
+      mailed = true;
+    }
+  } catch (e) {}
+  return { ok: true, id, mailed };
 }

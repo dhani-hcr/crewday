@@ -71,6 +71,18 @@ section.block h2{font-size:24px;margin:0 0 4px;font-weight:700}
 .big3 button{min-height:84px;border-radius:16px;border:0;font-family:inherit;font-weight:800;font-size:18px;line-height:1.15;color:#fff;cursor:pointer;padding:8px}
 .big3 .ci{background:var(--green)}.big3 .bk{background:#b8862b}.big3 .co{background:var(--terra,#AF6451)}
 .big3 button:disabled{background:var(--line);color:var(--muted,#888);cursor:not-allowed}
+.sched{border-collapse:separate;border-spacing:2px;font-size:13px}
+.sched th,.sched td{padding:0;text-align:center;min-width:34px;height:34px;border:0}
+.sched th.nm,.sched td.nm{text-align:left;min-width:120px;padding:0 8px;position:sticky;left:0;background:var(--cream);z-index:1}
+.sched th small{display:block;font-weight:400;color:var(--soft)}
+.sched td.c{border-radius:8px;background:var(--sage);font-weight:700;cursor:default}
+.sched td.c.off{background:#3a4a6b;color:#fff}.sched td.c.ph{background:#b8862b;color:#fff}
+.sched td.c.td,.sched th.td{box-shadow:inset 0 0 0 2px var(--terra)}
+.sched td.c.dr{outline:2px dashed var(--terra);outline-offset:-2px}
+.sched.edit td.c,.sched.edit th.d{cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0 0;font-size:14px;color:var(--soft)}.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.req{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:1px solid var(--line);padding:12px 0}.req .grow{flex:1 1 220px}
+.pill.off{background:#dfe4ef;color:#3a4a6b}.pill.ph{background:#f3e3bf;color:#7a5512}.pill.pend{background:var(--warn-bg);color:var(--warn)}.pill.ok{background:var(--good-bg);color:var(--good)}.pill.no{background:var(--bad-bg);color:var(--bad)}
 .big3 small{display:block;font-weight:600;font-size:12px;opacity:.85;margin-top:4px}
 .btn{border:0;border-radius:12px;padding:11px 18px;min-height:44px;font-weight:700;cursor:pointer;background:var(--terra);color:#fff}
 .btn.g{background:var(--green)}.btn.w{background:var(--warn-bg);color:var(--warn)}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}.btn.sm{padding:6px 12px;min-height:36px;font-size:13px}
@@ -118,7 +130,7 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,Menlo,monospace
 <header class="top"><div class="wrap">
  <a class="logo" href="#clock"><b id="bizName">CREWDAY</b><span>TEAM CLOCK</span></a>
  <nav class="tabs" id="nav">
-  <a href="#clock">Time clock</a><a href="#dashboard">Dashboard</a><a href="#timesheets">Timesheets</a><a href="#checklists">Checklists</a><a href="#logs">Logs</a><a href="#reports">Reports</a><a href="#settings">Settings</a>
+  <a href="#clock">Time clock</a><a href="#dashboard">Dashboard</a><a href="#timesheets">Timesheets</a><a href="#schedule">Schedule</a><a href="#checklists">Checklists</a><a href="#logs">Logs</a><a href="#reports">Reports</a><a href="#settings">Settings</a>
  </nav>
 </div></header>
 
@@ -159,6 +171,20 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,Menlo,monospace
  </div>
  <div class="scroll"><table id="tsTbl"></table></div>
  <div id="tsDetail"></div>
+</section>
+
+<section class="view block" id="v-schedule">
+ <h2>Schedule</h2>
+ <p class="lead" id="schLead">Monthly roster. Grey = work day, blue = day off, gold = PH (public holiday).</p>
+ <div class="row" style="margin-bottom:12px"><button class="btn ghost sm" id="schPrev">&larr; Prev</button><b id="schLabel" style="min-width:130px;text-align:center"></b><button class="btn ghost sm" id="schNext">Next &rarr;</button><span style="flex:1"></span><span class="muted" id="schMsg"></span><button class="btn g" id="schSave" hidden>Save changes</button></div>
+ <div class="scroll"><table id="schTbl" class="sched"></table></div>
+ <div class="legend"><span><i style="background:var(--sage)"></i>Work</span><span><i style="background:#3a4a6b"></i>Day off</span><span><i style="background:#b8862b"></i>PH</span><span id="schHint"></span></div>
+ <section class="block"><h2>Request a day off or PH</h2><p class="lead">The request is emailed to the manager straight away. The manager approves or rejects it here.</p>
+  <form class="card" id="reqForm"><div class="grid g2"><label class="f">Name<select id="reqWho" required></select></label><label class="f">Type<select id="reqType"><option value="off">Day off</option><option value="ph">PH (public holiday) off</option></select></label>
+  <label class="f">From<input type="date" id="reqFrom" required></label><label class="f">To (optional)<input type="date" id="reqTo"></label></div>
+  <label class="f" style="margin-top:10px">Reason (optional)<input id="reqWhy" maxlength="300"></label>
+  <div class="row" style="margin-top:12px"><button class="btn g">Send request</button><span class="muted" id="reqMsg"></span></div></form></section>
+ <section class="block"><h2>Requests</h2><div class="card" id="reqList"></div></section>
 </section>
 
 <section class="view block" id="v-checklists">
@@ -245,14 +271,18 @@ const num=v=>v===''||v===null||v===undefined||isNaN(Number(v))?null:Number(v);
 let API='';
 try{const q=new URLSearchParams(location.search).get('sheet');if(q&&/^https:\/\/script\.google(usercontent)?\.com\//.test(q)){localStorage.setItem('crewApi',q);history.replaceState(null,'',location.pathname+location.hash)}API=(window.CREW_API||'').trim()||localStorage.getItem('crewApi')||''}catch(e){API=(window.CREW_API||'').trim()}
 
-let S={team:[],entries:[],checks:{},logs:[],settings:{geo:null}},loaded=false,sel=null,wk=0,tsCell=null,panelErr='',mgr=null,draftTeam=null;
+let schM=0,schDraft={};
+let S={team:[],entries:[],checks:{},logs:[],settings:{geo:null},sched:{},requests:[]},loaded=false,sel=null,wk=0,tsCell=null,panelErr='',mgr=null,draftTeam=null;
 try{mgr=sessionStorage.getItem('crewMgr')}catch(e){}
 
 /* ---------- api ---------- */
 async function apiGet(params){const u=new URL(API);for(const k in params)u.searchParams.set(k,params[k]);const r=await fetch(u,{redirect:'follow'});const j=await r.json();if(j.error)throw new Error(j.error);return j}
 async function apiPost(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'});const j=await r.json();if(j.error)throw new Error(j.error);return j}
 function busy(on,t){$('#busy').classList.toggle('on',!!on);if(t)$('#busyT').textContent=t}
-function rangeNeeded(){const t=today();const m=parseDay(t);m.setUTCDate(1);m.setUTCMonth(m.getUTCMonth()-1);let from=m.toISOString().slice(0,10);const w=weekDays(wk)[0];if(w<from)from=w;return {from,to:t}}
+function rangeNeeded(){const t=today();const m=parseDay(t);m.setUTCDate(1);m.setUTCMonth(m.getUTCMonth()-1);let from=m.toISOString().slice(0,10);const w=weekDays(wk)[0];if(w<from)from=w;return {from,to:t,sfrom:monthStart(schM-1),sto:addDays(monthStart(schM+2),-1)}}
+function monthStart(off){const d=parseDay(today());d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+off);return d.toISOString().slice(0,10)}
+function statusOn(m,d){const o=S.sched[d+'|'+m.id];if(o)return o;const w=(C.weeklyOff||{})[m.id];return Array.isArray(w)&&w.includes(wday(d))?'off':'work'}
+const ST={work:'',off:'OFF',ph:'PH'},STN={work:'Work',off:'Day off',ph:'PH'};
 let loading=false;
 function applyConfig(c){if(c&&Array.isArray(c.groups)){C=c;configSaved=true}noBreak();
  document.documentElement.style.setProperty('--accent',C.color||'#AF6451');$('#bizName').textContent=(C.business||'Crewday').toUpperCase();document.title=(C.business||'Crewday')+' · team clock';$('#footTz').textContent='Times are '+(C.tz||'UTC')+' time.'}
@@ -260,7 +290,7 @@ async function load(){
  if(!API){$('#asoft').textContent='Not connected to a Google Sheet yet';$('#asof').classList.add('off');render();return}
  if(loading)return;loading=true;
  try{const j=await apiGet(rangeNeeded());skew=j.now-Date.now();applyConfig(j.config);
-  S.team=j.team||[];S.settings=j.settings||{geo:null};S.entries=j.entries||[];S.logs=j.logs||[];
+  S.team=j.team||[];S.settings=j.settings||{geo:null};S.entries=j.entries||[];S.logs=j.logs||[];S.sched={};(j.schedule||[]).forEach(x=>{if(x.status)S.sched[x.date+'|'+x.member]=x.status});S.requests=j.requests||[];
   const c={};(j.checks||[]).forEach(x=>{const id=x.date+'|'+x.list;const o=c[id]=c[id]||{items:{}};if(x.item==='signoff')o.signoff={by:x.by,at:x.at};else if(x.item==='note')o.note=x.note;else o.items[x.item]={by:x.by,at:x.at}});S.checks=c;
   loaded=true;$('#asof').classList.remove('off');$('#asoft').textContent='Live · Google Sheet · updated '+hm(now());render();
  }catch(e){$('#asof').classList.add('off');$('#asoft').textContent='Could not reach the sheet: '+e.message}
@@ -296,7 +326,7 @@ const open=m=>S.entries.find(e=>e.member===m&&!e.out);
 const len=e=>(e.out||now())-e.in;
 const work=list=>list.reduce((s,e)=>s+len(e),0);
 const brk=list=>list.filter(e=>e.act==='break').reduce((s,e)=>s+len(e),0);
-function isLate(m,k){const l=ent(m.id,k);if(!l.length||!m.shift)return false;const [h,mi]=m.shift.split(':').map(Number);return l[0].in>dayStart(k,h,mi+(Number(C.lateGrace)||10))}
+function isLate(m,k){const l=ent(m.id,k);if(!l.length||!m.shift||statusOn(m,k)!=='work')return false;const [h,mi]=m.shift.split(':').map(Number);return l[0].in>dayStart(k,h,mi+(Number(C.lateGrace)||10))}
 function stateOf(m){const o=open(m.id);if(!o)return{st:'out',label:'Clocked out'};if(o.act==='break')return{st:'br',label:'On break',o};return{st:'in',label:'Working',o}}
 const memName=id=>S.team.find(m=>m.id===id)?.name||id;
 function weekIdx(k){const a=C.rotationStart&&/^\d{4}-\d{2}-\d{2}$/.test(C.rotationStart)?C.rotationStart:'2026-11-30';const mon=addDays(k,1-wday(k));const am=addDays(a,1-wday(a));return Math.round((parseDay(mon)-parseDay(am))/(7*864e5))}
@@ -327,8 +357,28 @@ async function doClock(m,action,act){
 }
 
 /* ---------- render ---------- */
+
+function rSched(){
+ const a=monthStart(schM),days=daysIn(a,addDays(monthStart(schM+1),-1)),t=sortedTeam(),k=today(),ed=!!mgr;
+ $('#schLabel').textContent=parseDay(a).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+ const n=Object.keys(schDraft).length;$('#schSave').hidden=!n;$('#schMsg').textContent=n?n+(n===1?' change':' changes')+' not saved':'';
+ $('#schHint').textContent=ed?'Manager: tap a cell to switch Work → Day off → PH. Tap a date to mark PH for everyone.':'Unlock manager mode in Settings to edit the roster.';
+ const tb=$('#schTbl');tb.classList.toggle('edit',ed);
+ const dn=['M','T','W','T','F','S','S'];
+ tb.innerHTML='<thead><tr><th class="nm">Name'+(ed?'<small>weekly day off</small>':'')+'</th>'+days.map(d=>'<th class="d'+(d===k?' td':'')+'"'+(ed?' data-sday="'+d+'"':'')+'>'+Number(d.slice(8))+'<small>'+dn[wday(d)-1]+'</small></th>').join('')+'<th class="n">Off</th><th class="n">PH</th></tr></thead><tbody>'+
+ t.map(m=>{let off=0,ph=0;const wo=(C.weeklyOff||{})[m.id]||[];
+  const cells=days.map(d=>{const key=d+'|'+m.id;const st=schDraft[key]||statusOn(m,d);if(st==='off')off++;if(st==='ph')ph++;
+   return '<td class="c '+st+(d===k?' td':'')+(schDraft[key]?' dr':'')+'" data-sc="'+key+'" title="'+esc(m.name+' · '+dayName(d)+' · '+STN[st])+'">'+ST[st]+'</td>'}).join('');
+  return '<tr><td class="nm"><b>'+esc(m.name)+'</b>'+(ed?'<div><select data-wo="'+esc(m.id)+'" aria-label="Weekly day off for '+esc(m.name)+'" style="font-size:12px;padding:2px 4px;min-height:0"><option value="">none</option>'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((x,i)=>'<option value="'+(i+1)+'"'+(wo.includes(i+1)?' selected':'')+'>'+x+'</option>').join('')+'</select></div>':'<div class="muted" style="font-size:12px">'+(wo.length?'off '+wo.map(i=>['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i-1]).join(', '):'')+'</div>')+'</td>'+cells+'<td class="n">'+off+'</td><td class="n">'+ph+'</td></tr>'}).join('')+'</tbody>';
+ const who=$('#reqWho');if(who.dataset.n!==String(t.length)||!who.options.length){const v=who.value;who.innerHTML='<option value="">Choose your name</option>'+t.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('');who.value=v;who.dataset.n=t.length}
+ if(!$('#reqFrom').value)$('#reqFrom').value=addDays(k,1);
+ const nm=id=>(S.team.find(x=>x.id===id)||{name:id}).name;
+ const rq=S.requests.slice().sort((x,y)=>(x.status==='pending'?0:1)-(y.status==='pending'?0:1)||y.at-x.at);
+ $('#reqList').innerHTML=rq.map(r=>'<div class="req"><span class="pill '+({pending:'pend',approved:'ok',rejected:'no'}[r.status]||'')+'">'+esc(r.status)+'</span><div class="grow"><b>'+esc(nm(r.member))+'</b> · '+esc(r.type==='ph'?'PH off':'Day off')+' · '+esc(dayName(r.from))+(r.to&&r.to!==r.from?' – '+esc(dayName(r.to)):'')+(r.reason?'<div class="muted">'+esc(r.reason)+'</div>':'')+'</div>'+
+  (r.status==='pending'&&ed?'<button class="btn g sm" data-rq="'+esc(r.id)+'|approved">Approve</button><button class="btn ghost sm" data-rq="'+esc(r.id)+'|rejected">Reject</button>':'')+'</div>').join('')||'<p class="muted" style="margin:0">No requests yet.</p>';
+}
 function render(){const v=(location.hash||'#clock').slice(1);
- ({clock:rClock,dashboard:rDash,timesheets:rTs,checklists:rChk,logs:rLogs,reports:rRep,settings:rSet}[v]||rClock)()}
+ ({clock:rClock,dashboard:rDash,timesheets:rTs,schedule:rSched,checklists:rChk,logs:rLogs,reports:rRep,settings:rSet}[v]||rClock)()}
 function avatar(m){return '<div class="av" style="background:'+esc(grp(m.group).color||'#777')+'">'+esc(initials(m.name))+'</div>'}
 function sortedTeam(){const o={};C.groups.forEach((g,i)=>o[g.id]=i);return S.team.slice().sort((a,b)=>(o[a.group]??99)-(o[b.group]??99)||String(a.name).localeCompare(b.name))}
 
@@ -343,7 +393,7 @@ function rClock(){
  $('#board').innerHTML=t.map(m=>{const s=stateOf(m);const w=work(ent(m.id,k));
   return '<button class="mem'+(sel===m.id?' sel':'')+'" data-m="'+esc(m.id)+'"><div class="row">'+avatar(m)+'<div><div class="nm">'+esc(m.name)+'</div><div class="gr">'+esc(grp(m.group).name)+'</div></div></div>'+
   '<span class="tm" data-live="'+esc(m.id)+'">'+(s.o?clockStr(now()-s.o.in):dur(w))+'</span>'+
-  '<div class="row"><span class="pill '+s.st+'">'+s.label+'</span>'+(isLate(m,k)?'<span class="pill late">Late</span>':'')+'</div>'+
+  '<div class="row"><span class="pill '+s.st+'">'+s.label+'</span>'+(isLate(m,k)?'<span class="pill late">Late</span>':'')+(statusOn(m,k)!=='work'?'<span class="pill '+statusOn(m,k)+'">'+STN[statusOn(m,k)]+' today</span>':'')+'</div>'+
   '<span class="muted">'+(s.o?(s.st==='br'?'Break since '+hm(s.o.in):'In since '+hm((ent(m.id,k)[0]||s.o).in))+' · '+dur(w)+' of '+DH()+'h':'Today: '+dur(w)+' of '+DH()+'h')+'</span></button>'}).join('');
  const m=S.team.find(x=>x.id===sel);
  if(!m){$('#panel').innerHTML='';return}
@@ -363,7 +413,7 @@ function rDash(){
  const k=today(),t=sortedTeam();
  const ins=t.filter(m=>stateOf(m).st==='in').length,full=t.filter(m=>work(ent(m.id,k))>=DH()*3600000).length;
  const tot=t.reduce((s,m)=>s+work(ent(m.id,k)),0),late=t.filter(m=>isLate(m,k)).length;
- $('#dashLead').textContent=dayName(k)+' · '+t.length+' people in '+C.groups.length+(C.groups.length===1?' group.':' groups.');
+ const offT=t.filter(m=>statusOn(m,k)!=='work');$('#dashLead').textContent=dayName(k)+' · '+t.length+' people in '+C.groups.length+(C.groups.length===1?' group':' groups')+(offT.length?' · off today: '+offT.map(m=>m.name+(statusOn(m,k)==='ph'?' (PH)':'')).join(', '):'')+'.';
  $('#dashKpi').innerHTML=[['Working now',ins,'of '+t.length],['On break',t.filter(m=>stateOf(m).st==='br').length,'right now'],['Done '+DH()+'h',full,'today'],['Late arrivals',late,'>'+(C.lateGrace||10)+' min after shift start']].map(x=>'<div class="kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b><span>'+esc(x[2])+'</span></div>').join('');
  $('#dashTbl').innerHTML=t.map(m=>{const s=stateOf(m),l=ent(m.id,k),f=l.find(e=>e.photoIn)||l[0];
   return '<tr><td><b>'+esc(m.name)+'</b></td><td>'+esc(grp(m.group).name)+'</td><td><span class="pill '+s.st+'">'+s.label+'</span>'+(isLate(m,k)?' <span class="pill late">Late</span>':'')+'</td><td>'+(s.o?esc(actOf(m.group,s.o.act).n):'')+'</td><td>'+(l[0]?hm(l[0].in):'')+'</td><td>'+(f?(distTxt(f.inDist)?esc(distTxt(f.inDist))+' away ':'')+photoBtns(f):'')+'</td><td class="n">'+hrs(work(l))+'</td></tr>'}).join('')||'<tr><td colspan="7" class="muted">No team members yet.</td></tr>';
@@ -381,7 +431,7 @@ function rTs(){
  const days=weekDays(wk),t=sortedTeam();
  $('#wkLabel').textContent=dayName(days[0])+' – '+dayName(days[6]);
  $('#tsTbl').innerHTML='<thead><tr><th>Name</th>'+days.map(d=>'<th class="n">'+esc(dayName(d).split(',')[0])+'</th>').join('')+'<th class="n">Total</th><th class="n">Target</th></tr></thead><tbody>'+
- t.map(m=>{let tot=0,dn=0;const cells=days.map(d=>{const w=work(ent(m.id,d));tot+=w;if(w)dn++;return '<td class="n click" data-ts="'+esc(m.id)+'|'+d+'"'+(isLate(m,d)?' style="color:var(--bad)" title="Late"':'')+'>'+(w?hrs(w):'–')+'</td>'}).join('');
+ t.map(m=>{let tot=0,dn=0;const cells=days.map(d=>{const w=work(ent(m.id,d));tot+=w;if(w)dn++;return '<td class="n click" data-ts="'+esc(m.id)+'|'+d+'"'+(isLate(m,d)?' style="color:var(--bad)" title="Late"':'')+'>'+(w?hrs(w):(ST[statusOn(m,d)]||'–'))+'</td>'}).join('');
   return '<tr><td><b>'+esc(m.name)+'</b><div class="muted">'+esc(grp(m.group).name)+'</div></td>'+cells+'<td class="n"><b>'+hrs(tot)+'</b></td><td class="n">'+DH()*dn+'</td></tr>'}).join('')+'</tbody>';
  if(!tsCell){$('#tsDetail').innerHTML='';return}
  const [mid,d]=tsCell,m=S.team.find(x=>x.id===mid);if(!m){$('#tsDetail').innerHTML='';return}
@@ -517,6 +567,7 @@ function rSet(){
   '<label class="f">Workday (hours)<input type="number" id="bDay" min="1" max="16" step="0.5" value="'+esc(DH())+'"></label>'+
   '<label class="f">Rotation start (a Monday = week 1)<input type="date" id="bRot" value="'+esc(C.rotationStart||'')+'"></label><label class="f">Count Sunday as a work day<select id="bSun"><option value="">No</option><option value="1"'+(C.sunday?' selected':'')+'>Yes</option></select></label></div>'+
   '<div class="row" style="margin-top:12px"><button class="btn g" id="bSave">Save business settings</button><span class="muted" id="bMsg">'+(configSaved?'':'Using the starter template until you save.')+'</span></div>'+
+  '<p class="muted" style="margin-top:14px">Day-off and PH requests are emailed to: '+(S.settings.mail?'<b>the manager email you set</b>':'<b>the Google account that owns the sheet</b> (no manager email set)')+'</p><div class="row"><input type="email" id="mEmail" placeholder="manager@example.com" style="flex:1" aria-label="Manager email for requests"><button class="btn ghost sm" id="mSave">Save email</button></div>'+
   (link?'<p class="muted" style="margin-top:14px">Team link (opens this app already connected to your sheet):</p><div class="row"><input readonly id="teamLink" value="'+esc(link)+'" style="flex:1"><button class="btn ghost sm" id="copyLink">Copy</button></div><p class="muted"><button class="btn ghost sm" id="disc">Disconnect this device</button></p>':'');
  const g=S.settings.geo;
  $('#geoCard').innerHTML=(g?'<p style="margin:0 0 10px"><b>Set:</b> '+g.lat.toFixed(5)+', '+g.lng.toFixed(5)+' · radius '+g.radius+' m · <a href="https://www.google.com/maps?q='+g.lat+','+g.lng+'" target="_blank" rel="noopener">view on map</a></p>':'<p class="note" style="margin:0 0 10px">Not set yet. Until it is, clocking still needs location and a selfie, but works from anywhere.</p>')+
@@ -594,6 +645,7 @@ $('#rpCopy').onclick=async()=>{try{await navigator.clipboard.writeText(lastCsv);
 const HERO={clock:['Who’s <b>on the floor</b> right now.','Tap your name: clock in, break, clock out. Selfie and location on clock in and out.'],
  dashboard:['Today, <b>at a glance</b>.','Live attendance, selfies, location, checklists and readings.'],
  timesheets:['Hours, <b>day by day</b>.','Weekly timesheets per person, with selfies, distance and entries the manager can correct.'],
+ schedule:['Who works <b>which day</b>.','Monthly roster with days off and public holidays. Requests go to the manager by email.'],
  checklists:['Clean, checked, <b>signed off</b>.','Daily and weekly checklists with a person in charge each week.'],
  logs:['Readings and <b>production data</b>.','Temperatures, water, beans, batches: whatever your team measures.'],
  reports:['The week, <b>in one page</b>.','Attendance, overtime, lateness, checklists and logs for any period.'],
@@ -602,6 +654,21 @@ function route(){const v=(location.hash||'#clock').slice(1);const ok=HERO[v]?v:'
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+ok));
  $('#htitle').innerHTML=HERO[ok][0];$('#hsub').textContent=HERO[ok][1];if(ok!=='settings')draftTeam=null;render()}
+
+$('#schPrev').onclick=()=>{schM--;schDraft={};rSched();load()};
+$('#schNext').onclick=()=>{schM++;schDraft={};rSched();load()};
+$('#schSave').onclick=async()=>{if(!needMgr())return;const changes=Object.entries(schDraft).map(([k,st])=>{const [date,member]=k.split('|');return {date,member,status:st}});if(await admin({kind:'sched',changes})){schDraft={};rSched()}};
+$('#schTbl').addEventListener('click',ev=>{if(!mgr)return;const c=ev.target.closest('[data-sc]'),h=ev.target.closest('[data-sday]');
+ if(c){const [d,id]=c.dataset.sc.split('|');const m=S.team.find(x=>x.id===id);if(!m)return;const cur=schDraft[c.dataset.sc]||statusOn(m,d);const nx={work:'off',off:'ph',ph:'work'}[cur];if(nx===statusOn(m,d)&&schDraft[c.dataset.sc])delete schDraft[c.dataset.sc];else schDraft[c.dataset.sc]=nx;rSched()}
+ else if(h){const d=h.dataset.sday;const all=S.team.every(m=>(schDraft[d+'|'+m.id]||statusOn(m,d))==='ph');S.team.forEach(m=>{const k=d+'|'+m.id;const nx=all?'work':'ph';if(nx===statusOn(m,d))delete schDraft[k];else schDraft[k]=nx});rSched()}});
+$('#schTbl').addEventListener('change',ev=>{const s=ev.target.closest('[data-wo]');if(!s||!needMgr())return;const wo=Object.assign({},C.weeklyOff||{});wo[s.dataset.wo]=s.value?[Number(s.value)]:[];saveConfig({weeklyOff:wo})});
+$('#reqList').addEventListener('click',async ev=>{const b=ev.target.closest('[data-rq]');if(!b||!needMgr())return;const [id,decision]=b.dataset.rq.split('|');await admin({kind:'req-decide',id,decision})});
+$('#reqForm').addEventListener('submit',async ev=>{ev.preventDefault();const member=$('#reqWho').value,from=$('#reqFrom').value,to=$('#reqTo').value||from;
+ if(!member){$('#reqMsg').textContent='Choose your name first.';return}if(!from||to<from){$('#reqMsg').textContent='Check the dates.';return}
+ try{busy(true,'Sending…');const j=await apiPost({op:'request',member,type:$('#reqType').value,from,to,reason:$('#reqWhy').value.trim(),app:location.origin+location.pathname+'?sheet='+encodeURIComponent(API)});
+  $('#reqMsg').textContent=j.mailed?'Sent. The manager got an email.':'Saved. The manager will see it here (email could not be sent).';$('#reqWhy').value='';$('#reqTo').value='';await load()}
+ catch(e){$('#reqMsg').textContent=e.message}finally{busy(false)}});
+document.addEventListener('click',async ev=>{if(ev.target.id!=='mSave')return;if(!needMgr())return;const email=$('#mEmail').value.trim();if(await admin({kind:'mail',email}))alert2(email?'Requests will be emailed to '+email+'.':'Manager email removed. Requests go to the sheet owner.')});
 addEventListener('hashchange',route);
 const ticker=setInterval(tick,1000);
 const poller=setInterval(()=>{if(document.hidden||$('#dlg').open||$('#camDlg').open)return;if(document.activeElement?.matches('input,select,textarea'))return;load()},30000);
