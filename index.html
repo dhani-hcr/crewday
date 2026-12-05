@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="DK">
+<meta name="apple-mobile-web-app-title" content="DK Crew">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -709,7 +709,7 @@ applyConfig(null);route();load();
   d.querySelector('.x').onclick=()=>{try{localStorage.setItem(KEY,String(Date.now()+14*864e5))}catch(e){}d.remove()};
   const g=d.querySelector('.go');if(g)g.onclick=()=>onGo(d)}
  let ev=null;
- addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;bar('<div><b>Install DK Team Clock</b>Opens full screen from your home screen.</div><button type="button" class="btn go">Install</button>',async d=>{d.remove();ev.prompt();try{await ev.userChoice}catch(x){}ev=null})});
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;bar('<div><b>Install DK Crew</b>Opens full screen from your home screen.</div><button type="button" class="btn go">Install</button>',async d=>{d.remove();ev.prompt();try{await ev.userChoice}catch(x){}ev=null})});
  addEventListener('appinstalled',()=>{const d=document.getElementById('inst');if(d)d.remove()});
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  if(ios)addEventListener('load',()=>setTimeout(()=>bar('<div><b>Add to Home Screen</b>Tap Share <svg viewBox="0 0 15 18" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="Share"><path d="M7.5 1v10M4 4.5 7.5 1 11 4.5M4.5 7.5H2v9h11v-9h-2.5"/></svg> then <b style="display:inline">Add to Home Screen</b>. In Chrome on iPhone, Share is at the top right.</div>'),1500));

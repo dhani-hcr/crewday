@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "DK Team Clock",
-  "short_name": "DK",
+  "name": "DK Crew",
+  "short_name": "DK Crew",
   "description": "Clock in and out with a selfie, see the roster, checklists and logs.",
   "scope": "./",
   "display": "standalone",
