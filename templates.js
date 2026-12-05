@@ -3,17 +3,17 @@ window.CREW_TEMPLATES = {
  coffee: {
   label: 'Coffee roastery & café',
   config: {
-   business: 'My Coffee Co', tz: 'Asia/Dubai', color: '#AF6451', lateGrace: 10, rotationStart: '2026-11-30',
+   business: 'My Coffee Co', tz: 'Asia/Dubai', color: '#AF6451', lateGrace: 10, dayHours: 9, rotationStart: '2026-11-30',
    groups: [
     { id: 'roaster', name: 'Roaster', color: '#AF6451', acts: [
       { k: 'roast', n: 'Roasting batches', u: 'kg' }, { k: 'sample', n: 'Sample roasting' }, { k: 'cupping', n: 'Cupping & QC' },
-      { k: 'greenqc', n: 'Green bean receiving' }, { k: 'pack', n: 'Packing orders', u: 'packs' }, { k: 'rclean', n: 'Roastery cleaning' }, { k: 'break', n: 'Break' } ] },
+      { k: 'greenqc', n: 'Green bean receiving' }, { k: 'pack', n: 'Packing orders', u: 'packs' }, { k: 'rclean', n: 'Roastery cleaning' } ] },
     { id: 'barista', name: 'Barista', color: '#244A1C', acts: [
       { k: 'bar', n: 'Bar shift' }, { k: 'open', n: 'Opening setup' }, { k: 'dial', n: 'Dial-in & calibration' }, { k: 'assist', n: 'Assistant roaster', u: 'batches' },
-      { k: 'retail', n: 'Retail display' }, { k: 'bclean', n: 'Bar cleaning' }, { k: 'close', n: 'Closing' }, { k: 'break', n: 'Break' } ] },
+      { k: 'retail', n: 'Retail display' }, { k: 'bclean', n: 'Bar cleaning' }, { k: 'close', n: 'Closing' } ] },
     { id: 'support', name: 'Support', color: '#8a6100', acts: [
       { k: 'pack250', n: 'Packing bags', u: 'packs' }, { k: 'drip', n: 'Drip bag packing', u: 'bags' }, { k: 'deliver', n: 'Delivery', u: 'kg' },
-      { k: 'receive', n: 'Stock receiving' }, { k: 'clean', n: 'Cleaning' }, { k: 'restroom', n: 'Restroom cleaning' }, { k: 'break', n: 'Break' } ] }
+      { k: 'receive', n: 'Stock receiving' }, { k: 'clean', n: 'Cleaning' }, { k: 'restroom', n: 'Restroom cleaning' } ] }
    ],
    checklists: [
     { id: 'roastery', name: 'Roastery cleaning', group: 'roaster',
@@ -100,8 +100,8 @@ window.CREW_TEMPLATES = {
  },
  blank: {
   label: 'Blank (any business)',
-  config: { business: 'My Business', tz: 'Asia/Dubai', color: '#3a5a8c', lateGrace: 10, rotationStart: '2026-11-30',
-   groups: [ { id: 'team', name: 'Team', color: '#3a5a8c', acts: [ { k: 'work', n: 'Work' }, { k: 'break', n: 'Break' } ] } ],
+  config: { business: 'My Business', tz: 'Asia/Dubai', color: '#3a5a8c', lateGrace: 10, dayHours: 9, rotationStart: '2026-11-30',
+   groups: [ { id: 'team', name: 'Team', color: '#3a5a8c', acts: [ { k: 'work', n: 'Work' } ] } ],
    checklists: [ { id: 'daily', name: 'Daily checklist', group: 'team', roles: [], items: [ { t: 'Opening done', days: 'daily' }, { t: 'Closing done', days: 'daily' } ] } ],
    forms: [] }
  }

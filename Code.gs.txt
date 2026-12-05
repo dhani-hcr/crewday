@@ -71,7 +71,7 @@ function settings_() {
   return { geo, config };
 }
 function team_() {
-  return rows_('Team').filter(r => r.id).map(r => ({ id: String(r.id), name: String(r.name), group: String(r.group), shift: asTime_(r.shift), target: Number(r.target) || 8 }));
+  return rows_('Team').filter(r => r.id).map(r => ({ id: String(r.id), name: String(r.name), group: String(r.group), shift: asTime_(r.shift), target: Number(r.target) || 9 }));
 }
 function entry_(r) {
   return { id: String(r.id), date: asDay_(r.date), member: String(r.member), group: String(r.group), act: String(r.activity),
@@ -209,7 +209,7 @@ function admin_(b) {
   if (b.kind === 'verify') return { ok: true };
   if (b.kind === 'team') {
     const sh = sheet_('Team'), list = (b.team || []).slice(0, 40).map(t => [str_(t.id, 24).replace(/[^a-z0-9]/g, '') || uid_(), str_(t.name, 40) || 'Member',
-      /^[a-z0-9_-]{1,20}$/.test(t.group || '') ? t.group : 'team', /^\d{2}:\d{2}$/.test(t.shift) ? t.shift : '08:00', Math.min(16, Math.max(1, Number(t.target) || 8))]);
+      /^[a-z0-9_-]{1,20}$/.test(t.group || '') ? t.group : 'team', /^\d{2}:\d{2}$/.test(t.shift) ? t.shift : '08:00', Math.min(16, Math.max(1, Number(t.target) || 9))]);
     if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 5).clearContent();
     if (list.length) sh.getRange(2, 1, list.length, 5).setValues(list);
     return { ok: true };

@@ -181,7 +181,7 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,Menlo,monospace
  <div class="grid g4" id="rpKpi"></div>
  <section class="block"><h2>Recap</h2><p class="lead">One line per area.</p><div class="recap" id="rpRecap"></div></section>
  <section class="block"><h2>Per person</h2>
-  <table class="stack"><thead><tr><th>Name</th><th>Group</th><th class="n">Days</th><th class="n">Hours</th><th class="n">Overtime</th><th class="n">Break</th><th class="n">Late</th><th>Main activity</th></tr></thead><tbody id="rpTbl"></tbody></table></section>
+  <table class="stack"><thead><tr><th>Name</th><th>Group</th><th class="n">Days</th><th class="n">Hours</th><th class="n">Overtime</th><th class="n">Short</th><th class="n">Late</th><th>Main activity</th></tr></thead><tbody id="rpTbl"></tbody></table></section>
  <section class="block"><h2>Checklists</h2><table class="stack"><thead><tr><th>Checklist</th><th>In charge</th><th class="n">Tasks done</th><th class="n">Days signed off</th></tr></thead><tbody id="rpChk"></tbody></table></section>
  <section class="block"><h2>Logs</h2><div class="grid g2" id="rpLogs"></div></section>
  <div class="grid g2" style="margin-top:24px">
@@ -197,7 +197,7 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,Menlo,monospace
  <section class="block"><h2>Business</h2><div class="card" id="bizCard"></div></section>
  <section class="block"><h2>Work location</h2><p class="lead">Clocking in, switching task and clocking out only work within this radius. Stand at the workplace and tap "Use my current location".</p><div class="card" id="geoCard"></div></section>
  <section class="block"><h2>Team members</h2>
-  <table class="stack"><thead><tr><th>Name</th><th>Group</th><th>Shift start</th><th class="n">Target hrs/day</th><th>ID</th><th></th></tr></thead><tbody id="teamTbl"></tbody></table>
+  <table class="stack"><thead><tr><th>Name</th><th>Group</th><th>Shift start</th><th>ID</th><th></th></tr></thead><tbody id="teamTbl"></tbody></table>
   <div class="row" style="margin-top:14px"><button class="btn ghost" id="addMem">+ Add member</button><button class="btn g" id="saveTeam">Save team</button><span class="muted" id="teamMsg"></span></div></section>
  <section class="block"><h2>Groups, activities, checklists and logs</h2><p class="lead">Edit the template as JSON. Checklist <code>days</code> is "daily", "first-mon", or weekday numbers (1 = Monday … 7 = Sunday). <code>roles</code> rotate weekly from the rotation start date using team member IDs.</p>
   <div class="card" id="tplCard"></div></section>
@@ -231,7 +231,9 @@ const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000));return Math.floor(m/60)+
 const clockStr=ms=>{const s=Math.max(0,Math.floor(ms/1000));return pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)};
 const dayName=k=>parseDay(k).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
 const initials=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
-const grp=id=>C.groups.find(g=>g.id===id)||{id,name:id,color:'#777',acts:[{k:'work',n:'Work'},{k:'break',n:'Break'}]};
+const grp=id=>C.groups.find(g=>g.id===id)||{id,name:id,color:'#777',acts:[{k:'work',n:'Work'}]};
+const DH=()=>Number(C.dayHours)||9;
+function noBreak(){(C.groups||[]).forEach(g=>{g.acts=(g.acts||[]).filter(a=>a.k!=='break')})}noBreak();
 const actOf=(g,k)=>(grp(g).acts||[]).find(a=>a.k===k)||{k,n:k};
 const num=v=>v===''||v===null||v===undefined||isNaN(Number(v))?null:Number(v);
 
@@ -247,7 +249,7 @@ async function apiPost(body){const r=await fetch(API,{method:'POST',headers:{'Co
 function busy(on,t){$('#busy').classList.toggle('on',!!on);if(t)$('#busyT').textContent=t}
 function rangeNeeded(){const t=today();const m=parseDay(t);m.setUTCDate(1);m.setUTCMonth(m.getUTCMonth()-1);let from=m.toISOString().slice(0,10);const w=weekDays(wk)[0];if(w<from)from=w;return {from,to:t}}
 let loading=false;
-function applyConfig(c){if(c&&Array.isArray(c.groups)){C=c;configSaved=true}
+function applyConfig(c){if(c&&Array.isArray(c.groups)){C=c;configSaved=true}noBreak();
  document.documentElement.style.setProperty('--accent',C.color||'#AF6451');$('#bizName').textContent=(C.business||'Crewday').toUpperCase();document.title=(C.business||'Crewday')+' · team clock';$('#footTz').textContent='Times are '+(C.tz||'UTC')+' time.'}
 async function load(){
  if(!API){$('#asoft').textContent='Not connected to a Google Sheet yet';$('#asof').classList.add('off');render();return}
@@ -337,16 +339,16 @@ function rClock(){
   return '<button class="mem'+(sel===m.id?' sel':'')+'" data-m="'+esc(m.id)+'"><div class="row">'+avatar(m)+'<div><div class="nm">'+esc(m.name)+'</div><div class="gr">'+esc(grp(m.group).name)+'</div></div></div>'+
   '<span class="tm" data-live="'+esc(m.id)+'">'+(s.o?clockStr(now()-s.o.in):dur(w))+'</span>'+
   '<div class="row"><span class="pill '+s.st+'">'+s.label+'</span>'+(isLate(m,k)?'<span class="pill late">Late</span>':'')+'</div>'+
-  '<span class="muted">'+(s.o?esc(actOf(m.group,s.o.act).n)+' since '+hm(s.o.in):'Today: '+dur(w))+'</span></button>'}).join('');
+  '<span class="muted">'+(s.o?esc(actOf(m.group,s.o.act).n)+' since '+hm(s.o.in)+' · '+dur(w+(now()-s.o.in))+' of '+DH()+'h':'Today: '+dur(w)+' of '+DH()+'h')+'</span></button>'}).join('');
  const m=S.team.find(x=>x.id===sel);
  if(!m){$('#panel').innerHTML='';return}
  const s=stateOf(m),g=grp(m.group),cur=s.o?.act;
  const duty=C.checklists.flatMap(cl=>rolesOn(cl,k).filter(r=>r.who===m.name).map(r=>r.label+' · '+cl.name));
  $('#panel').innerHTML='<div class="panel"><div class="row">'+avatar(m)+'<div><b style="font-size:20px">'+esc(m.name)+'</b><div class="muted">'+esc(g.name)+' · shift '+esc(m.shift||'–')+'</div></div><span class="pill '+s.st+'" style="margin-left:auto">'+s.label+'</span></div>'+
  (duty.length?'<div class="roles">'+duty.map(x=>'<span class="pill in">'+esc(x)+'</span>').join('')+'</div>':'')+
- '<p class="muted" style="margin:14px 0 0">'+(s.o?'Pick another activity to switch (location check), or clock out (selfie + location).':'Pick what you’re starting with. You’ll take a selfie and your location is checked.')+'</p>'+
+ '<p class="muted" style="margin:14px 0 0">'+(s.o?'Tap another task to switch (location check), or clock out when you finish (selfie + location).':'Pick what you’re starting with. You’ll take a selfie and your location is checked.')+'</p>'+
  (panelErr?'<p class="err">'+esc(panelErr)+'</p>':'')+
- '<div class="acts">'+(g.acts||[]).filter(a=>s.o||a.k!=='break').map(a=>'<button class="act'+(cur===a.k?' on':'')+'" data-act="'+esc(a.k)+'">'+esc(a.n)+(a.u?' ('+esc(a.u)+')':'')+'</button>').join('')+'</div>'+
+ '<div class="acts">'+(g.acts||[]).map(a=>'<button class="act'+(cur===a.k?' on':'')+'" data-act="'+esc(a.k)+'">'+esc(a.n)+(a.u?' ('+esc(a.u)+')':'')+'</button>').join('')+'</div>'+
  '<div class="row"><label class="f">Quantity'+(s.o&&actOf(m.group,cur).u?' for current task ('+esc(actOf(m.group,cur).u)+')':'')+'<input id="pQty" type="number" step="0.01" min="0" inputmode="decimal" style="width:150px"></label><label class="f" style="flex:1">Note<input id="pNote"></label></div>'+
  '<div class="row" style="margin-top:14px">'+(s.o?'<button class="btn" data-do="out">Clock out</button>':'')+'<button class="btn ghost" data-do="close">Close</button></div>'+
  '<h3 style="margin:18px 0 6px;font-size:15px">Today</h3><ul class="feed">'+(ent(m.id,k).map(e=>'<li>'+hm(e.in)+'–'+(e.out?hm(e.out):'now')+' · '+esc(actOf(m.group,e.act).n)+(e.qty?' · '+esc(e.qty)+' '+esc(actOf(m.group,e.act).u||''):'')+(e.note?' · '+esc(e.note):'')+'</li>').join('')||'<li class="muted">Nothing yet today.</li>')+'</ul></div>';
@@ -357,10 +359,10 @@ function photoBtns(e){return (e.photoIn?'<button class="btn ghost sm" data-photo
 const distTxt=v=>v===null||v===undefined||v===''||isNaN(v)?'':v+' m';
 function rDash(){
  const k=today(),t=sortedTeam();
- const ins=t.filter(m=>stateOf(m).st==='in').length,brs=t.filter(m=>stateOf(m).st==='br').length;
+ const ins=t.filter(m=>stateOf(m).st==='in').length,full=t.filter(m=>work(ent(m.id,k))>=DH()*3600000).length;
  const tot=t.reduce((s,m)=>s+work(ent(m.id,k)),0),late=t.filter(m=>isLate(m,k)).length;
  $('#dashLead').textContent=dayName(k)+' · '+t.length+' people in '+C.groups.length+(C.groups.length===1?' group.':' groups.');
- $('#dashKpi').innerHTML=[['Working now',ins,'of '+t.length],['On break',brs,'right now'],['Hours today',hrs(tot),'all team, no breaks'],['Late arrivals',late,'>'+(C.lateGrace||10)+' min after shift start']].map(x=>'<div class="kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b><span>'+esc(x[2])+'</span></div>').join('');
+ $('#dashKpi').innerHTML=[['Working now',ins,'of '+t.length],['Done '+DH()+'h',full,'today'],['Hours today',hrs(tot),'all team'],['Late arrivals',late,'>'+(C.lateGrace||10)+' min after shift start']].map(x=>'<div class="kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b><span>'+esc(x[2])+'</span></div>').join('');
  $('#dashTbl').innerHTML=t.map(m=>{const s=stateOf(m),l=ent(m.id,k),f=l.find(e=>e.photoIn)||l[0];
   return '<tr><td><b>'+esc(m.name)+'</b></td><td>'+esc(grp(m.group).name)+'</td><td><span class="pill '+s.st+'">'+s.label+'</span>'+(isLate(m,k)?' <span class="pill late">Late</span>':'')+'</td><td>'+(s.o?esc(actOf(m.group,s.o.act).n):'')+'</td><td>'+(l[0]?hm(l[0].in):'')+'</td><td>'+(f?(distTxt(f.inDist)?esc(distTxt(f.inDist))+' away ':'')+photoBtns(f):'')+'</td><td class="n">'+hrs(work(l))+'</td></tr>'}).join('')||'<tr><td colspan="7" class="muted">No team members yet.</td></tr>';
  $('#dashChk').innerHTML=C.checklists.map(cl=>{const s=chkStat(cl,k);return '<div class="bl"><span>'+esc(cl.name)+'</span><div class="bar"><i style="width:'+(s.due?s.done/s.due*100:0)+'%"></i></div><b class="n">'+s.done+'/'+s.due+(s.signed?' ✓':'')+'</b></div>'}).join('')||'<p class="muted">No checklists set up.</p>';
@@ -378,7 +380,7 @@ function rTs(){
  $('#wkLabel').textContent=dayName(days[0])+' – '+dayName(days[6]);
  $('#tsTbl').innerHTML='<thead><tr><th>Name</th>'+days.map(d=>'<th class="n">'+esc(dayName(d).split(',')[0])+'</th>').join('')+'<th class="n">Total</th><th class="n">Target</th></tr></thead><tbody>'+
  t.map(m=>{let tot=0,dn=0;const cells=days.map(d=>{const w=work(ent(m.id,d));tot+=w;if(w)dn++;return '<td class="n click" data-ts="'+esc(m.id)+'|'+d+'"'+(isLate(m,d)?' style="color:var(--bad)" title="Late"':'')+'>'+(w?hrs(w):'–')+'</td>'}).join('');
-  return '<tr><td><b>'+esc(m.name)+'</b><div class="muted">'+esc(grp(m.group).name)+'</div></td>'+cells+'<td class="n"><b>'+hrs(tot)+'</b></td><td class="n">'+(Number(m.target)||8)*dn+'</td></tr>'}).join('')+'</tbody>';
+  return '<tr><td><b>'+esc(m.name)+'</b><div class="muted">'+esc(grp(m.group).name)+'</div></td>'+cells+'<td class="n"><b>'+hrs(tot)+'</b></td><td class="n">'+DH()*dn+'</td></tr>'}).join('')+'</tbody>';
  if(!tsCell){$('#tsDetail').innerHTML='';return}
  const [mid,d]=tsCell,m=S.team.find(x=>x.id===mid);if(!m){$('#tsDetail').innerHTML='';return}
  const l=ent(mid,d);
@@ -475,12 +477,13 @@ function rRep(){
  const [a,b]=range($('#rpRange').value),days=daysIn(a,b).filter(d=>d<=today()),t=sortedTeam();
  const list=S.entries.filter(e=>e.date>=a&&e.date<=b),logs=S.logs.filter(l=>l.date>=a&&l.date<=b);
  const wn=(()=>{const x=parseDay(a);x.setUTCDate(x.getUTCDate()+4-wday(a));const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil(((x-y)/864e5+1)/7)})();
- $('#rpLead').textContent=(C.business||'')+' · '+($('#rpRange').value.includes('week')?'Week '+wn+' · ':'')+dayName(a)+' – '+dayName(b)+'. Hours exclude breaks.';
+ $('#rpLead').textContent=(C.business||'')+' · '+($('#rpRange').value.includes('week')?'Week '+wn+' · ':'')+dayName(a)+' – '+dayName(b)+'. Workday = '+DH()+' hours.';
  let totW=0,totLate=0;const per=t.map(m=>{const l=list.filter(e=>e.member===m.id);const w=work(l);totW+=w;
   const pd=[...new Set(l.map(e=>e.date))];const late=pd.filter(d=>isLate(m,d)).length;totLate+=late;
-  const ot=pd.reduce((s,d)=>s+Math.max(0,work(ent(m.id,d))-(Number(m.target)||8)*3600000),0);
+  const ot=pd.reduce((s,d)=>s+Math.max(0,work(ent(m.id,d))-DH()*3600000),0);
   const by={};l.filter(e=>e.act!=='break').forEach(e=>by[e.act]=(by[e.act]||0)+len(e));const top=Object.keys(by).sort((x,y)=>by[y]-by[x])[0];
-  return {m,days:pd.length,w,ot,br:brk(l),late,top:top?actOf(m.group,top).n:''}});
+  const sh=pd.reduce((s,d)=>{const x=work(ent(m.id,d));return s+(d<today()&&!open(m.id)?Math.max(0,DH()*3600000-x):0)},0);
+  return {m,days:pd.length,w,ot,br:sh,late,top:top?actOf(m.group,top).n:''}});
  const chk=C.checklists.map(cl=>{let due=0,done=0,signed=0,dd=0;days.forEach(d=>{const s=chkStat(cl,d);if(s.due){dd++;due+=s.due;done+=s.done;if(s.signed)signed++}});return {cl,due,done,signed,dd}});
  const cd=chk.reduce((s,x)=>s+x.done,0),cn=chk.reduce((s,x)=>s+x.due,0);
  const pres=per.reduce((s,p)=>s+p.days,0);
@@ -497,7 +500,7 @@ function rRep(){
  const lateP=per.filter(p=>p.late).map(p=>p.m.name+' ('+p.late+')');
  $('#rpRecap').innerHTML=C.groups.map(g=>{const gl=list.filter(e=>e.group===g.id);const o=outList(gl).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();const cls=chk.filter(x=>x.cl.group===g.id);
    return [g.name.toUpperCase(),hrs(work(gl))+' h logged.'+(o?' Output: '+o+'.':'')+(cls.length?' Checklists: '+cls.map(x=>x.cl.name+' '+(x.due?Math.round(x.done/x.due*100):0)+'%').join(', ')+'.':'')]})
-  .concat([['ATTENDANCE',pres+' person-days present. '+(lateP.length?'Late: '+lateP.join(', ')+'.':'Nobody late.')+' Overtime: '+hrs(per.reduce((s,p)=>s+p.ot,0))+' h.'],['LOGS',flags?flags+' readings out of range. See Logs below.':'All logged readings within range.']])
+  .concat([['ATTENDANCE',pres+' person-days present. '+(lateP.length?'Late: '+lateP.join(', ')+'.':'Nobody late.')+' Overtime: '+hrs(per.reduce((s,p)=>s+p.ot,0))+' h. Short of '+DH()+'h: '+hrs(per.reduce((s,p)=>s+p.br,0))+' h.'],['LOGS',flags?flags+' readings out of range. See Logs below.':'All logged readings within range.']])
   .map(x=>'<div><small>'+esc(x[0])+'</small><br>'+esc(x[1])+'</div>').join('');
  lastCsv=['Name,Group,Days,Hours,Overtime,Break,Late,Main activity'].concat(per.map(p=>[p.m.name,grp(p.m.group).name,p.days,hrs(p.w),hrs(p.ot),hrs(p.br),p.late,p.top].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(','))).join('\n');
 }
@@ -509,6 +512,7 @@ function rSet(){
  const link=API?location.origin+location.pathname+'?sheet='+encodeURIComponent(API):'';
  $('#bizCard').innerHTML='<div class="grid g2"><label class="f">Business name<input id="bName" value="'+esc(C.business||'')+'"></label><label class="f">Time zone<input id="bTz" value="'+esc(C.tz||'')+'" placeholder="e.g. Asia/Dubai"></label>'+
   '<label class="f">Accent colour<input type="color" id="bColor" value="'+esc(/^#[0-9a-f]{6}$/i.test(C.color||'')?C.color:'#AF6451')+'"></label><label class="f">Late after (minutes past shift start)<input type="number" id="bLate" min="0" max="120" value="'+esc(C.lateGrace??10)+'"></label>'+
+  '<label class="f">Workday (hours)<input type="number" id="bDay" min="1" max="16" step="0.5" value="'+esc(DH())+'"></label>'+
   '<label class="f">Rotation start (a Monday = week 1)<input type="date" id="bRot" value="'+esc(C.rotationStart||'')+'"></label><label class="f">Count Sunday as a work day<select id="bSun"><option value="">No</option><option value="1"'+(C.sunday?' selected':'')+'>Yes</option></select></label></div>'+
   '<div class="row" style="margin-top:12px"><button class="btn g" id="bSave">Save business settings</button><span class="muted" id="bMsg">'+(configSaved?'':'Using the starter template until you save.')+'</span></div>'+
   (link?'<p class="muted" style="margin-top:14px">Team link (opens this app already connected to your sheet):</p><div class="row"><input readonly id="teamLink" value="'+esc(link)+'" style="flex:1"><button class="btn ghost sm" id="copyLink">Copy</button></div><p class="muted"><button class="btn ghost sm" id="disc">Disconnect this device</button></p>':'');
@@ -516,7 +520,7 @@ function rSet(){
  $('#geoCard').innerHTML=(g?'<p style="margin:0 0 10px"><b>Set:</b> '+g.lat.toFixed(5)+', '+g.lng.toFixed(5)+' · radius '+g.radius+' m · <a href="https://www.google.com/maps?q='+g.lat+','+g.lng+'" target="_blank" rel="noopener">view on map</a></p>':'<p class="note" style="margin:0 0 10px">Not set yet. Until it is, clocking still needs location and a selfie, but works from anywhere.</p>')+
   '<div class="row"><label class="f">Radius (m)<input type="number" id="geoR" min="30" max="5000" value="'+(g?g.radius:150)+'" style="width:120px"></label><button class="btn g" id="geoUse" style="align-self:flex-end">Use my current location</button>'+(g?'<button class="btn ghost" id="geoClr" style="align-self:flex-end">Remove</button>':'')+'<button class="btn ghost" id="geoTest" style="align-self:flex-end">Test my distance</button></div><p class="muted" id="geoMsg"></p>';
  const list=draftTeam||sortedTeam().map(m=>Object.assign({},m));draftTeam=list;
- $('#teamTbl').innerHTML=list.map((m,i)=>'<tr data-i="'+i+'"><td><input data-f="name" value="'+esc(m.name)+'" aria-label="Name"></td><td><select data-f="group" aria-label="Group">'+C.groups.map(G=>'<option value="'+esc(G.id)+'"'+(m.group===G.id?' selected':'')+'>'+esc(G.name)+'</option>').join('')+'</select></td><td><input type="time" data-f="shift" value="'+esc(m.shift||'08:00')+'" aria-label="Shift start"></td><td class="n"><input type="number" data-f="target" min="1" max="16" step="0.5" value="'+esc(m.target||8)+'" style="width:90px" aria-label="Target hours"></td><td class="muted">'+esc(m.id)+'</td><td><button class="btn ghost sm" data-rm="'+i+'">Remove</button></td></tr>').join('')||'<tr><td colspan="6" class="muted">No members yet.</td></tr>';
+ $('#teamTbl').innerHTML=list.map((m,i)=>'<tr data-i="'+i+'"><td><input data-f="name" value="'+esc(m.name)+'" aria-label="Name"></td><td><select data-f="group" aria-label="Group">'+C.groups.map(G=>'<option value="'+esc(G.id)+'"'+(m.group===G.id?' selected':'')+'>'+esc(G.name)+'</option>').join('')+'</select></td><td><input type="time" data-f="shift" value="'+esc(m.shift||'08:00')+'" aria-label="Shift start"></td><td class="muted">'+esc(m.id)+'</td><td><button class="btn ghost sm" data-rm="'+i+'">Remove</button></td></tr>').join('')||'<tr><td colspan="6" class="muted">No members yet.</td></tr>';
  if(!$('#tplText'))$('#tplCard').innerHTML='<textarea id="tplText" spellcheck="false" aria-label="Template JSON"></textarea><div class="row" style="margin-top:10px"><button class="btn g" id="tplSave">Save template</button><select id="tplPick" aria-label="Starter template">'+Object.entries(TPL).map(([k,v])=>'<option value="'+k+'">'+esc(v.label)+'</option>').join('')+'</select><button class="btn ghost" id="tplLoad">Load starter</button><span class="err" id="tplMsg"></span></div>';
  if(document.activeElement!==$('#tplText'))$('#tplText').value=JSON.stringify({groups:C.groups,checklists:C.checklists,forms:C.forms},null,1);
 }
@@ -549,7 +553,7 @@ document.addEventListener('click',ev=>{
  else if(t.id==='geoClr'){if(!mgr){$('#geoMsg').textContent='Unlock manager mode first.';return}admin({kind:'geo',geo:null})}
  else if(t.id==='geoTest'){busy(true,'Getting location…');gps().then(p=>{busy(false);const d=distTo(p);$('#geoMsg').textContent=d===null?'Your position: '+p.lat.toFixed(5)+', '+p.lng.toFixed(5)+' (±'+Math.round(p.acc)+' m). No work location set.':'You are '+d+' m from the workplace (±'+Math.round(p.acc)+' m).'}).catch(e=>{busy(false);$('#geoMsg').textContent=e.message})}
  else if(t.id==='bSave'){const tz=$('#bTz').value.trim();try{new Intl.DateTimeFormat('en',{timeZone:tz})}catch(e){$('#bMsg').textContent='Unknown time zone. Use a name like Asia/Dubai or Asia/Jakarta.';return}
-  saveConfig({business:$('#bName').value.trim()||'My Business',tz,color:$('#bColor').value,lateGrace:Number($('#bLate').value)||0,rotationStart:$('#bRot').value,sunday:!!$('#bSun').value}).then(ok=>ok&&($('#bMsg').textContent='Saved.'))}
+  saveConfig({business:$('#bName').value.trim()||'My Business',tz,color:$('#bColor').value,lateGrace:Number($('#bLate').value)||0,dayHours:Number($('#bDay').value)||9,rotationStart:$('#bRot').value,sunday:!!$('#bSun').value}).then(ok=>ok&&($('#bMsg').textContent='Saved.'))}
  else if(t.id==='copyLink'){navigator.clipboard.writeText($('#teamLink').value).then(()=>t.textContent='Copied',()=>{$('#teamLink').select()})}
  else if(t.id==='disc'){try{localStorage.removeItem('crewApi')}catch(e){}location.reload()}
  else if(t.id==='tplLoad'){const c=TPL[$('#tplPick').value].config;$('#tplText').value=JSON.stringify({groups:c.groups,checklists:c.checklists,forms:c.forms},null,1);$('#tplMsg').textContent='Loaded. Check it, then Save template.'}
@@ -579,7 +583,7 @@ document.addEventListener('submit',ev=>{
 $('#chkDate').onchange=()=>{rChk();if($('#chkDate').value<rangeNeeded().from)load()};$('#chkMode').onchange=rChk;$('#logDate').onchange=rLogs;$('#rpRange').onchange=rRep;
 $('#wkPrev').onclick=()=>{wk--;tsCell=null;rTs();load()};$('#wkNext').onclick=()=>{wk++;tsCell=null;rTs();load()};
 $('#addEntry').onclick=()=>entryDialog(null,tsCell?.[0],tsCell?.[1]);
-$('#addMem').onclick=()=>{draftTeam.push({id:'m'+Date.now().toString(36),name:'New member',group:C.groups[0].id,shift:'08:00',target:8});rSet()};
+$('#addMem').onclick=()=>{draftTeam.push({id:'m'+Date.now().toString(36),name:'New member',group:C.groups[0].id,shift:'08:00',target:9});rSet()};
 $('#saveTeam').onclick=async()=>{if(!mgr){$('#teamMsg').textContent='Unlock manager mode first.';return}if(await admin({kind:'team',team:draftTeam})){draftTeam=null;$('#teamMsg').textContent='Saved.';rSet()}};
 $('#rpCopy').onclick=async()=>{try{await navigator.clipboard.writeText(lastCsv);$('#rpCopied').textContent='Copied. Paste into Google Sheets.'}catch(e){$('#rpCopied').textContent='Copy blocked by the browser.'}};
 
