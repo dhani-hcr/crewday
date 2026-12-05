@@ -304,6 +304,13 @@ function setSched_(sh, rows, date, m, status, by, now) {
   }
 }
 
+function ownerEmail_() { try { return SpreadsheetApp.getActiveSpreadsheet().getOwner().getEmail(); } catch (e) { return ''; } }
+function testEmail() {
+  const to = PropertiesService.getScriptProperties().getProperty('MGR_EMAIL') || ownerEmail_();
+  MailApp.sendEmail({ to: to, subject: 'Crewday: test email', body: 'This is a test. Day-off and PH requests from Crewday will arrive like this.' });
+  Logger.log('Test email sent. Quota left today: ' + MailApp.getRemainingDailyQuota());
+}
+
 function request_(b) {
   const m = team_().filter(t => t.id === b.member)[0];
   if (!m) throw new Error('Unknown team member');
@@ -320,7 +327,7 @@ function request_(b) {
   const link = /^https:\/\/[\w.-]+\/[\w\/.%?=&-]*$/.test(String(b.app || '')) && String(b.app).length < 400 ? String(b.app) + '#schedule' : '';
   let mailed = false;
   try {
-    const to_ = PropertiesService.getScriptProperties().getProperty('MGR_EMAIL') || Session.getEffectiveUser().getEmail();
+    const to_ = PropertiesService.getScriptProperties().getProperty('MGR_EMAIL') || ownerEmail_();
     if (to_) {
       MailApp.sendEmail({ to: to_, subject: 'Crewday request: ' + m.name + ' · ' + label + ' · ' + when,
         body: m.name + ' requested ' + label + ' on ' + when + '.\n' + (reason ? 'Reason: ' + reason + '\n' : '') +
