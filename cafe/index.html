@@ -202,7 +202,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
  <details><summary data-t="q2">Datanya disimpan di mana?</summary><p data-t="a2q">Di Google Sheet dan Google Drive milik cafe kamu sendiri. Kami tidak menyimpan data tim kamu. Kamu bisa buka, filter dan download kapan saja.</p></details>
  <details><summary data-t="q3">Bagaimana mencegah titip absen?</summary><p data-t="a3q">Setiap clock in dan clock out wajib selfie langsung dari kamera dan lokasi GPS. Kalau di luar radius cafe, absen ditolak. Manager bisa lihat foto dan jarak di timesheet.</p></details>
  <details><summary data-t="q4">Bisa diubah sesuai cafe saya?</summary><p data-t="a4q">Bisa. Nama area, aktivitas, checklist, log, jam kerja harian, toleransi telat, warna dan nama usaha bisa diatur di Settings.</p></details>
- <details><summary data-t="q5">Kalau punya lebih dari satu outlet?</summary><p data-t="a5q">Tiap outlet punya link dan Google Sheet sendiri, jadi datanya rapi terpisah. Paket Multi-outlet sudah termasuk pemasangan untuk beberapa outlet.</p></details>
+ <details><summary data-t="q5">Kalau punya lebih dari satu outlet?</summary><p data-t="a5q">Tiap outlet punya link dan Google Sheet sendiri, jadi datanya rapi terpisah. Kami bisa bantu pasang untuk beberapa outlet sekaligus.</p></details>
  <details><summary data-t="q6">Ada biaya bulanan?</summary><p data-t="a6q">Tidak wajib. Aplikasinya bayar sekali. Google Sheet gratis. Paket Care bulanan opsional kalau kamu mau dibantu ubah checklist, tambah outlet atau support prioritas.</p></details>
 </div></section>
 
@@ -213,6 +213,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
 <script>
 /* ===== Edit these to sell: contact and prices ===== */
+const SHOW_PRICES = false;   // set to true to show the pricing section again
 const CONTACT = { whatsapp: '', email: 'dhanikusyanto@gmail.com' };   // e.g. whatsapp: '971501234567' (country code, no +), email: 'hello@yourdomain.com'
 const PRICES = {
  IDR: { sym: 'Rp ', diy: '349rb', ready: '1,25jt', multi: '2,9jt', care: '199rb', perHead: 25000, fmt: n => 'Rp ' + Math.round(n / 1000) + 'rb' },
@@ -250,7 +251,7 @@ const T = {
   q2: 'Where is the data stored?', a2q: 'In your café’s own Google Sheet and Google Drive. We never store your team’s data. Open, filter and download it any time.',
   q3: 'How do you stop buddy punching?', a3q: 'Every clock in and out needs a live camera selfie and GPS location. Outside the café radius, clocking is refused. Managers see the photo and distance in the timesheet.',
   q4: 'Can I adapt it to my café?', a4q: 'Yes. Areas, activities, checklists, logs, workday length, late grace, colour and business name are all in Settings.',
-  q5: 'What if I have more than one outlet?', a5q: 'Each outlet gets its own link and Google Sheet, so data stays separate. The Multi-outlet plan includes setup for several outlets.',
+  q5: 'What if I have more than one outlet?', a5q: 'Each outlet gets its own link and Google Sheet, so data stays separate. We can set up several outlets for you at once.',
   q6: 'Is there a monthly fee?', a6q: 'Not required. You pay once and Google Sheets is free. The optional monthly Care plan is for checklist changes, new outlets and priority support.',
   fnH: 'Ready for a tidier café team?', fnP: 'Try the demo for two minutes. If it fits, we set it up for your café.', talk: 'Order now', diy: 'Self-setup wizard'
  }
@@ -273,9 +274,9 @@ let LANG = 'id', CUR = 'IDR';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 $$('[data-t]').forEach(e => { T.id[e.dataset.t] = e.dataset.html !== undefined ? e.innerHTML : e.textContent; });
 function contactUrl(plan) {
- const msg = (LANG === 'id' ? 'Halo Dhani, saya tertarik dengan DK Crew untuk cafe, paket ' : 'Hi Dhani, I am interested in DK Crew for my café, plan ') + plan + '.';
+ const msg = plan ? (LANG === 'id' ? 'Halo Dhani, saya tertarik dengan DK Crew untuk cafe, paket ' : 'Hi Dhani, I am interested in DK Crew for my café, plan ') + plan + '.' : (LANG === 'id' ? 'Halo Dhani, saya tertarik dengan DK Crew untuk cafe saya.' : 'Hi Dhani, I am interested in DK Crew for my café.');
  if (CONTACT.whatsapp) return 'https://wa.me/' + CONTACT.whatsapp.replace(/\D/g, '') + '?text=' + encodeURIComponent(msg);
- if (CONTACT.email) return 'mailto:' + CONTACT.email + '?subject=' + encodeURIComponent('DK Crew · ' + plan) + '&body=' + encodeURIComponent(msg);
+ if (CONTACT.email) return 'mailto:' + CONTACT.email + '?subject=' + encodeURIComponent('DK Crew' + (plan ? ' · ' + plan : '')) + '&body=' + encodeURIComponent(msg);
  return '../start.html';
 }
 function renderPlans() {
@@ -298,7 +299,11 @@ $('#dtabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab
 function setLang(l) { LANG = l; document.documentElement.lang = l; $$('#lang button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
  $$('[data-t]').forEach(e => { const v = T[l][e.dataset.t] ?? T.id[e.dataset.t]; if (v == null) return; if (e.dataset.html !== undefined) e.innerHTML = v; else e.textContent = v; });
  if (l === 'en' && CUR === 'IDR') setCur('USD', true); if (l === 'id' && CUR === 'USD') setCur('IDR', true);
- renderPlans(); setTab(tab); try { localStorage.setItem('cdLang', l); } catch (e) {} }
+ renderPlans(); setTab(tab); prices(); try { localStorage.setItem('cdLang', l); } catch (e) {} }
+function prices() { if (SHOW_PRICES) return; const id = LANG === 'id';
+ $('#harga').hidden = true; $$('nav a[href="#harga"]').forEach(a => a.hidden = true); $$('summary[data-t="q6"]').forEach(x => x.parentNode.hidden = true);
+ const sp = $('[data-t="seePrice"]'); sp.textContent = id ? 'Hubungi kami' : 'Contact us'; sp.href = contactUrl(''); sp.target = '_blank';
+ $$('[data-buy]').forEach(a => { a.dataset.buy = ''; a.href = contactUrl(''); a.textContent = id ? 'Hubungi kami' : 'Contact us'; }); }
 function setCur(c, quiet) { CUR = c; $$('#cur button').forEach(b => b.classList.toggle('on', b.dataset.c === c)); if (!quiet) renderPlans(); }
 $('#lang').onclick = e => { const b = e.target.closest('button'); if (b) setLang(b.dataset.l); };
 $('#cur').onclick = e => { const b = e.target.closest('button'); if (b) setCur(b.dataset.c); };
