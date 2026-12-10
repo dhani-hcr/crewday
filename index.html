@@ -84,7 +84,7 @@ section.block h2{font-size:24px;margin:0 0 4px;font-weight:700}
 .sched th,.sched td{padding:0;text-align:center;min-width:34px;height:34px;border:0}
 .sched th.nm,.sched td.nm{text-align:left;min-width:120px;padding:0 8px;position:sticky;left:0;background:var(--cream);z-index:1}
 .sched th small{display:block;font-weight:400;color:var(--soft)}
-.sched td.c{border-radius:8px;background:var(--sage);font-weight:700;cursor:default}
+.sched td.c{border-radius:8px;background:var(--sage);font-weight:700;cursor:default}.sched td.c .pos{font-size:10px;line-height:1.1;color:var(--green);font-weight:800;letter-spacing:-.02em}.rlog td{min-width:130px;vertical-align:top;text-align:left}.rlog td>div{margin-bottom:6px}
 .sched td.c.off{background:#3a4a6b;color:#fff}.sched td.c.ph{background:#b8862b;color:#fff}
 .sched th.n,.sched td.n{min-width:62px;padding:0 6px;text-align:right;white-space:nowrap}
 .sched th.hol{background:#f3e3bf;color:#7a5512;border-radius:8px}.sched td.c.hol{box-shadow:inset 0 0 0 2px #b8862b}
@@ -194,7 +194,7 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,Menlo,monospace
  <p class="lead" id="schLead">Monthly roster. Grey = work day, blue = day off, gold = PH off. A gold outline marks a public holiday: working that day earns 1 PH. PH left is each person's balance this year.</p>
  <div class="row" style="margin-bottom:12px"><button class="btn ghost sm" id="schPrev">&larr; Prev</button><b id="schLabel" style="min-width:130px;text-align:center"></b><button class="btn ghost sm" id="schNext">Next &rarr;</button><span style="flex:1"></span><span class="muted" id="schMsg"></span><button class="btn g" id="schSave" hidden>Save changes</button></div>
  <div class="scroll"><table id="schTbl" class="sched"></table></div>
- <div class="legend"><span><i style="background:var(--sage)"></i>Work</span><span><i style="background:#3a4a6b"></i>Day off</span><span><i style="background:#b8862b"></i>PH off (uses 1 PH)</span><span><i style="background:#f3e3bf;box-shadow:inset 0 0 0 2px #b8862b"></i>Public holiday (working earns 1 PH)</span><span id="schHint"></span></div>
+ <div class="legend"><span><i style="background:var(--sage)"></i>Work</span><span><i style="background:#3a4a6b"></i>Day off</span><span><i style="background:#b8862b"></i>PH off (uses 1 PH)</span><span><i style="background:#f3e3bf;box-shadow:inset 0 0 0 2px #b8862b"></i>Public holiday (working earns 1 PH)</span><span id="schHint"></span></div><p class="muted" id="posLegend" style="font-size:13px;margin:6px 0 0"></p>
  <section class="block"><h2>Request a day off or PH</h2><p class="lead">The request is emailed to the manager straight away. The manager approves or rejects it here.</p>
   <form class="card" id="reqForm"><div class="grid g2"><label class="f">Name<select id="reqWho" required></select></label><label class="f"><span>Type <span class="muted" id="reqBal"></span></span><select id="reqType"><option value="off">Day off</option><option value="ph">PH (public holiday) off</option></select></label>
   <label class="f">From<input type="date" id="reqFrom" required></label><label class="f">To (optional)<input type="date" id="reqTo"></label></div>
@@ -207,7 +207,7 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,Menlo,monospace
  <h2>Checklists</h2>
  <p class="lead">Each list shows who is in charge this week. Tick tasks as they are done; the manager signs off each day.</p>
  <div class="row" style="margin-bottom:14px"><label class="f">Date<input type="date" id="chkDate"></label>
-  <label class="f">View<select id="chkMode"><option value="day">Today's tasks</option><option value="week">Week sheet</option></select></label></div>
+  <label class="f">View<select id="chkMode"><option value="day">Today's tasks</option><option value="week">Week sheet</option><option value="log">Responsibility log</option></select></label></div>
  <div id="chkWrap"></div>
 </section>
 
@@ -246,7 +246,7 @@ textarea{width:100%;min-height:340px;font:13px/1.45 ui-monospace,Menlo,monospace
  <section class="block"><h2>Team members</h2>
   <table class="stack"><thead><tr><th>Name</th><th>Group</th><th>Shift start</th><th>ID</th><th></th></tr></thead><tbody id="teamTbl"></tbody></table>
   <div class="row" style="margin-top:14px"><button class="btn ghost" id="addMem">+ Add member</button><button class="btn g" id="saveTeam">Save team</button><span class="muted" id="teamMsg"></span></div></section>
- <section class="block"><h2>Groups, activities, checklists and logs</h2><p class="lead">Edit the template as JSON. Checklist <code>days</code> is "daily", "first-mon", or weekday numbers (1 = Monday … 7 = Sunday). <code>roles</code> rotate weekly from the rotation start date using team member IDs.</p>
+ <section class="block"><h2>Groups, activities, checklists and logs</h2><p class="lead">Edit the template as JSON. Checklist <code>days</code> is "daily", "first-mon", or weekday numbers (1 = Monday … 7 = Sunday). <code>roles</code> rotate weekly from the rotation start date using team member IDs. Optional per role: <code>"every": 2</code> swaps every 2 weeks, <code>"by": "date"</code> rotates by date (odd dates = first member), <code>"cover": "next"</code> or a member ID takes over when the person on duty is off, <code>"yieldTo"</code> a checklist ID hands this role to the cover while the person is covering there, <code>"short"</code> is the code shown on the schedule.</p>
   <div class="card" id="tplCard"></div></section>
 </section>
 </main>
@@ -349,7 +349,14 @@ function isLate(m,k){const l=ent(m.id,k);if(!l.length||!m.shift||statusOn(m,k)!=
 function stateOf(m){const o=open(m.id);if(!o)return{st:'out',label:'Clocked out'};if(o.act==='break')return{st:'br',label:'On break',o};return{st:'in',label:'Working',o}}
 const memName=id=>S.team.find(m=>m.id===id)?.name||id;
 function weekIdx(k){const a=C.rotationStart&&/^\d{4}-\d{2}-\d{2}$/.test(C.rotationStart)?C.rotationStart:'2026-11-30';const mon=addDays(k,1-wday(k));const am=addDays(a,1-wday(a));return Math.round((parseDay(mon)-parseDay(am))/(7*864e5))}
-function rolesOn(cl,k){const w=weekIdx(k);return (cl.roles||[]).filter(r=>r.members&&r.members.length).map(r=>({label:r.label,who:memName(r.members[((w%r.members.length)+r.members.length)%r.members.length])}))}
+/* A role (position) on a checklist. members rotate: every N weeks from the rotation start (every, default 1), or by date (by:"date": 1st, 3rd… = first member). cover: who takes over when the person on duty is off ("next" = the next member, or a member id). yieldTo: a checklist id; when this person is covering a role there that day, the cover takes over here too. */
+function offOn(id,k){const m=S.team.find(t=>t.id===id);return !!m&&statusOn(m,k)!=='work'}
+function rolesOn(cl,k){const w=weekIdx(k),dm=+k.slice(8,10);return (cl.roles||[]).filter(r=>r.members&&r.members.length).map(r=>{const n=r.members.length,ev=Math.max(1,Number(r.every)||1);let i=r.by==='date'?dm-1:Math.floor(w/ev);i=((i%n)+n)%n;const own=r.members[i];let id=own,cov=false;const yc=r.yieldTo&&r.yieldTo!==cl.id&&C.checklists.find(c=>c.id===r.yieldTo);const busy=!!yc&&rolesOn(yc,k).some(x=>x.cov&&x.id===own);const off=offOn(own,k)||busy;
+ if(off&&r.cover){const c=r.cover==='next'?r.members[(i+1)%n]:r.cover;if(c&&c!==own&&!offOn(c,k)){id=c;cov=true}}
+ return {label:r.label,short:r.short||'',who:memName(id),id,own,ownName:memName(own),cov,busy,busyOn:busy?yc.name:'',uncovered:off&&!cov}})}
+const roleTxt=r=>r.label+': '+r.who+(r.cov?' (covering '+r.ownName+(r.busy?', who is on '+r.busyOn:'')+')':'')+(r.uncovered?(r.busy?' (busy covering, needs cover)':' (off, needs cover)'):'');
+const dutyName=(cl,r)=>{const a=r.label,b=cl.name,A=a.toLowerCase(),B=b.toLowerCase();return B.includes(A)?b:A.includes(B)?a:a+' · '+b};
+const dutiesOf=(m,k)=>C.checklists.flatMap(cl=>rolesOn(cl,k).filter(r=>r.id===m.id).map(r=>({cl,r})));
 function due(it,k){const d=wday(k);if(it.days==='daily'||!it.days)return d<=6||C.sunday;if(it.days==='first-mon')return d===1&&+k.slice(8,10)<=7;return Array.isArray(it.days)&&it.days.includes(d)}
 const ck=(k,l)=>S.checks[k+'|'+l]||{items:{}};
 function chkStat(cl,k){const items=cl.items.map((it,i)=>[it,i]).filter(([it])=>due(it,k));const st=ck(k,cl.id);return{due:items.length,done:items.filter(([,i])=>st.items[i]).length,signed:!!st.signoff}}
@@ -378,6 +385,7 @@ async function doClock(m,action,act){
 /* ---------- render ---------- */
 
 function rSched(){
+ {const pl=new Map();C.checklists.forEach(cl=>(cl.roles||[]).forEach(r=>{if(r.short&&!pl.has(r.short))pl.set(r.short,r.label)}));$('#posLegend').textContent=pl.size?'Position on each work day: '+[...pl].map(([a,b])=>a+' = '+b).join(' · ')+'. Hover or long-press a cell for details.':''}
  const a=monthStart(schM),days=daysIn(a,addDays(monthStart(schM+1),-1)),t=sortedTeam(),k=today(),ed=!!mgr;
  $('#schLabel').textContent=parseDay(a).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
  const n=Object.keys(schDraft).length;$('#schSave').hidden=!n;$('#schMsg').textContent=n?n+(n===1?' change':' changes')+' not saved':'';
@@ -387,7 +395,7 @@ function rSched(){
  tb.innerHTML='<thead><tr><th class="nm">Name'+(ed?'<small>weekly day off</small>':'')+'</th>'+days.map(d=>'<th class="d'+(d===k?' td':'')+(isHol(d)?' hol':'')+'"'+(ed?' data-sday="'+d+'"':'')+(isHol(d)?' title="Public holiday"':'')+'>'+Number(d.slice(8))+'<small>'+dn[wday(d)-1]+'</small></th>').join('')+'<th class="n">Off</th><th class="n" title="PH days taken off this year">PH used</th><th class="n" title="PH balance this year">PH left</th></tr></thead><tbody>'+
  t.map(m=>{let off=0,ph=0;const wo=(C.weeklyOff||{})[m.id]||[];
   const cells=days.map(d=>{const key=d+'|'+m.id;const st=schDraft[key]||statusOn(m,d);if(st==='off')off++;if(st==='ph')ph++;
-   return '<td class="c '+st+(isHol(d)?' hol':'')+(d===k?' td':'')+(schDraft[key]?' dr':'')+'" data-sc="'+key+'" title="'+esc(m.name+' · '+dayName(d)+' · '+STN[st])+'">'+ST[st]+'</td>'}).join('');
+   return '<td class="c '+st+(isHol(d)?' hol':'')+(d===k?' td':'')+(schDraft[key]?' dr':'')+'" data-sc="'+key+'" title="'+esc(m.name+' · '+dayName(d)+' · '+STN[st]+(st==='work'?dutiesOf(m,d).map(x=>' · '+x.r.label+(x.r.cov?' (covering '+x.r.ownName+')':'')).join(''):''))+'">'+(st==='work'?'<small class="pos">'+esc(dutiesOf(m,d).map(x=>x.r.short).filter(Boolean).join(' '))+'</small>':ST[st])+'</td>'}).join('');
   return '<tr><td class="nm"><b>'+esc(m.name)+'</b>'+(ed?'<div><select data-wo="'+esc(m.id)+'" aria-label="Weekly day off for '+esc(m.name)+'" style="font-size:12px;padding:2px 4px;min-height:0"><option value="">none</option>'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((x,i)=>'<option value="'+(i+1)+'"'+(wo.includes(i+1)?' selected':'')+'>'+x+'</option>').join('')+'</select></div>':'<div class="muted" style="font-size:12px">'+(wo.length?'off '+wo.map(i=>['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i-1]).join(', '):'')+'</div>')+'</td>'+cells+'<td class="n">'+off+'</td><td class="n">'+phOf(m).used+'</td><td class="n"><b>'+phOf(m).left+'</b>'+(ed?'<div><input type="number" data-phs="'+esc(m.id)+'" value="'+phOf(m).start+'" min="0" max="60" title="Opening PH balance" aria-label="Opening PH balance for '+esc(m.name)+'" style="width:52px;font-size:12px;padding:2px 4px;min-height:0"></div>':'')+'</td></tr>'}).join('')+'</tbody>';
  const who=$('#reqWho');if(who.dataset.n!==String(t.length)||!who.options.length){const v=who.value;who.innerHTML='<option value="">Choose your name</option>'+t.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('');who.value=v;who.dataset.n=t.length}
  if(!$('#reqFrom').value)$('#reqFrom').value=addDays(k,1);
@@ -417,9 +425,9 @@ function rClock(){
  const m=S.team.find(x=>x.id===sel);
  if(!m){$('#panel').innerHTML='';return}
  const s=stateOf(m),g=grp(m.group),cur=s.o?.act;
- const duty=C.checklists.flatMap(cl=>rolesOn(cl,k).filter(r=>r.who===m.name).map(r=>r.label+' · '+cl.name));
+ const duty=statusOn(m,k)!=='work'?[]:dutiesOf(m,k).map(({cl,r})=>{const s=chkStat(cl,k);return dutyName(cl,r)+(r.cov?' (covering '+r.ownName+')':'')+' '+s.done+'/'+s.due});
  $('#panel').innerHTML='<div class="panel"><div class="row">'+avatar(m)+'<div><b style="font-size:20px">'+esc(m.name)+'</b><div class="muted">'+esc(g.name)+' · shift '+esc(m.shift||'–')+'</div></div><span class="pill '+s.st+'" style="margin-left:auto">'+s.label+'</span></div>'+
- (duty.length?'<div class="roles">'+duty.map(x=>'<span class="pill in">'+esc(x)+'</span>').join('')+'</div>':'')+
+ (duty.length?'<div class="roles">'+duty.map(x=>'<a class="pill in" href="#checklists" style="text-decoration:none">'+esc(x)+'</a>').join('')+'</div>':'')+
  (()=>{const p=phOf(m),rq=S.requests.filter(r=>r.member===m.id).sort((a,b)=>b.at-a.at).slice(0,3);return '<div class="roles"><span class="pill ph">PH balance: '+p.left+'</span><span class="muted" style="font-size:13px">earned '+(p.start+p.earned)+' · used '+p.used+'</span></div>'+(rq.length?'<div class="roles">'+rq.map(r=>'<span class="pill '+({pending:'pend',approved:'ok',rejected:'no'}[r.status]||'')+'">'+esc((r.type==='ph'?'PH off ':'Day off ')+dayName(r.from)+' · '+r.status)+'</span>').join('')+'</div>':'')})()+
  '<p class="muted" style="margin:14px 0 0">'+(s.st==='out'?'Clock in when you arrive (selfie + location).':s.st==='br'?'On break since '+hm(s.o.in)+'. Tap End break when you are back.':'Working. Target '+DH()+'h from clock-in to clock-out · done '+dur(work(ent(m.id,k)))+'.')+'</p>'+
  (panelErr?'<p class="err">'+esc(panelErr)+'</p>':'')+
@@ -494,26 +502,32 @@ function entryDialog(e,mid,d){
 }
 
 /* ---------- checklists ---------- */
-function byOptions(cl){const ms=S.team.filter(m=>m.group===cl.group);return (ms.length?ms:S.team).map(m=>'<option>'+esc(m.name)+'</option>').join('')+'<option>Manager</option>'}
+function byOptions(cl,k){const ids=new Set((cl.roles||[]).flatMap(r=>(r.members||[]).concat(r.cover&&r.cover!=='next'?[r.cover]:[])));const ms=S.team.filter(m=>m.group===cl.group||ids.has(m.id));const rs=k?rolesOn(cl,k):[];const sel=rs.length?rs[rs.length-1].who:'';return (ms.length?ms:S.team).map(m=>'<option'+(m.name===sel?' selected':'')+'>'+esc(m.name)+'</option>').join('')+'<option>Manager</option>'}
 function rChk(){
  const k=$('#chkDate').value||today();if(!$('#chkDate').value)$('#chkDate').value=k;
  const mode=$('#chkMode').value;
  if(!C.checklists.length){$('#chkWrap').innerHTML='<p class="muted">No checklists yet. Add them in Settings.</p>';return}
+ if(mode==='log'){const wd=addDays(k,1-wday(k)),W=Array.from({length:C.sunday?7:6},(_,i)=>addDays(wd,i)),t=sortedTeam();
+  $('#chkWrap').innerHTML='<div class="card"><h3>Who was responsible for what · week of '+esc(dayName(wd))+'</h3><p class="muted" style="margin-top:0">Each cell: the position held that day, tasks done out of due on that checklist, and how many ticks the person made. Covering for someone shows who.</p><div class="scroll"><table class="wk rlog"><thead><tr><th>Day</th>'+t.map(m=>'<th>'+esc(m.name)+'</th>').join('')+'</tr></thead><tbody>'+
+  W.map(d=>'<tr><td><b>'+esc(dayName(d))+'</b></td>'+t.map(m=>{const st=statusOn(m,d);if(st!=='work')return '<td><span class="pill '+(st==='ph'?'ph':'out')+'">'+STN[st]+'</span></td>';
+   const du=dutiesOf(m,d),ticks=C.checklists.reduce((n,cl)=>n+Object.values(ck(d,cl.id).items).filter(x=>x&&x.by===m.name).length,0);
+   return '<td>'+(du.length?du.map(({cl,r})=>{const s=chkStat(cl,d),ok=s.due&&s.done===s.due;return '<div><span class="pill '+(ok?'in':d<today()&&s.done<s.due?'late':'out')+'">'+esc(dutyName(cl,r))+' '+s.done+'/'+s.due+'</span>'+(r.cov?'<div class="muted" style="font-size:12px">covering '+esc(r.ownName)+'</div>':'')+'</div>'}).join(''):'<span class="muted">–</span>')+(ticks?'<div class="muted" style="font-size:12px">'+ticks+' ticked</div>':'')+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div></div>';
+  return}
  if(mode==='week'){
   const days=weekDays(0).map(d=>addDays(d,Math.round((parseDay(k)-parseDay(today()))/864e5/7)*7));
   const wdays=addDays(k,1-wday(k));const W=Array.from({length:C.sunday?7:6},(_,i)=>addDays(wdays,i));
   $('#chkWrap').innerHTML=C.checklists.map(cl=>{const roles=rolesOn(cl,W[0]);
-   return '<div class="card" style="margin-bottom:16px"><h3>'+esc(cl.name)+' · week of '+esc(dayName(W[0]))+'</h3><div class="roles">'+roles.map(r=>'<span class="pill out">'+esc(r.label)+': '+esc(r.who)+'</span>').join('')+'</div><div class="scroll"><table class="wk"><thead><tr><th>Task</th>'+W.map(d=>'<th>'+esc(dayName(d).split(' ')[0])+'</th>').join('')+'</tr></thead><tbody>'+
+   return '<div class="card" style="margin-bottom:16px"><h3>'+esc(cl.name)+' · week of '+esc(dayName(W[0]))+'</h3><div class="roles">'+roles.map(r=>'<span class="pill out">'+esc(r.label)+': '+esc(r.ownName)+'</span>').join('')+'</div><div class="scroll"><table class="wk"><thead><tr><th>Task</th>'+W.map(d=>'<th>'+esc(dayName(d).split(' ')[0])+'</th>').join('')+'</tr></thead><tbody>'+
    cl.items.map((it,i)=>'<tr><td>'+esc(it.t)+'</td>'+W.map(d=>due(it,d)?'<td><button type="button" class="'+(ck(d,cl.id).items[i]?'y':'')+'" data-wchk="'+esc(cl.id)+'|'+i+'|'+d+'" aria-label="'+esc(it.t)+' '+d+'">'+(ck(d,cl.id).items[i]?'✓':'')+'</button></td>':'<td class="muted">–</td>').join('')+'</tr>').join('')+
    '<tr><td><b>Done by</b></td>'+W.map(d=>'<td class="muted" style="font-size:11px">'+esc([...new Set(Object.values(ck(d,cl.id).items).map(x=>initials(x.by)))].join(' '))+'</td>').join('')+'</tr>'+
    '<tr><td><b>Supervisor sign-off</b></td>'+W.map(d=>'<td>'+(ck(d,cl.id).signoff?'<span class="pill in">✓</span>':'<span class="muted">–</span>')+'</td>').join('')+'</tr></tbody></table></div></div>'}).join('');
   return}
  $('#chkWrap').innerHTML='<div class="grid g2">'+C.checklists.map(cl=>{const st=ck(k,cl.id),s=chkStat(cl,k),roles=rolesOn(cl,k);
   return '<div class="card"><div class="row"><h3 style="margin:0">'+esc(cl.name)+'</h3><span class="pill '+(s.due&&s.done===s.due?'in':'out')+'" style="margin-left:auto">'+s.done+'/'+s.due+'</span></div>'+
-  '<div class="roles">'+roles.map(r=>'<span class="pill out">'+esc(r.label)+': '+esc(r.who)+'</span>').join('')+'</div>'+(cl.note?'<p class="note">'+esc(cl.note)+'</p>':'')+
+  '<div class="roles">'+roles.map(r=>'<span class="pill '+(r.uncovered?'late':'out')+'">'+esc(roleTxt(r))+'</span>').join('')+'</div>'+(cl.note?'<p class="note">'+esc(cl.note)+'</p>':'')+
   '<div class="bar" style="margin:4px 0 8px"><i style="width:'+(s.due?s.done/s.due*100:0)+'%"></i></div>'+
   cl.items.map((it,i)=>[it,i]).filter(([it])=>due(it,k)).map(([it,i])=>{const x=st.items[i];return '<label class="chk"><input type="checkbox" data-chk="'+esc(cl.id)+'|'+i+'"'+(x?' checked':'')+'><span>'+esc(it.t)+(x?'<em>'+esc(x.by||'')+' · '+hm(x.at)+'</em>':'')+'</span></label>'}).join('')+
-  '<div class="row" style="margin-top:8px"><label class="f">Ticked by<select data-by="'+esc(cl.id)+'">'+byOptions(cl)+'</select></label></div>'+
+  '<div class="row" style="margin-top:8px"><label class="f">Ticked by<select data-by="'+esc(cl.id)+'">'+byOptions(cl,k)+'</select></label></div>'+
   '<label class="f" style="margin-top:8px">Notes / issues<input data-cnote="'+esc(cl.id)+'" value="'+esc(st.note||'')+'" placeholder="Anything broken or missing?"></label>'+
   '<div class="row" style="margin-top:10px">'+(st.signoff?'<span class="pill in">Signed off by '+esc(st.signoff.by)+' · '+hm(st.signoff.at)+'</span>':'')+'<button type="button" class="btn ghost sm" data-sign="'+esc(cl.id)+'">'+(st.signoff?'Remove sign-off':'Supervisor sign-off')+'</button></div></div>'}).join('')+'</div>';
 }
