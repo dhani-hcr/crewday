@@ -353,7 +353,7 @@ function weekIdx(k){const a=C.rotationStart&&/^\d{4}-\d{2}-\d{2}$/.test(C.rotati
 function offOn(id,k){const m=S.team.find(t=>t.id===id);return !!m&&statusOn(m,k)!=='work'}
 function rolesOn(cl,k){const w=weekIdx(k),dm=+k.slice(8,10);return (cl.roles||[]).filter(r=>r.members&&r.members.length).map(r=>{const n=r.members.length,ev=Math.max(1,Number(r.every)||1);let i=r.by==='date'?dm-1:Math.floor(w/ev);i=((i%n)+n)%n;const own=r.members[i];let id=own,cov=false;const yc=r.yieldTo&&r.yieldTo!==cl.id&&C.checklists.find(c=>c.id===r.yieldTo);const busy=!!yc&&rolesOn(yc,k).some(x=>x.cov&&x.id===own);const off=offOn(own,k)||busy;
  if(off&&r.cover){const c=r.cover==='next'?r.members[(i+1)%n]:r.cover;if(c&&c!==own&&!offOn(c,k)){id=c;cov=true}}
- return {label:r.label,short:r.short||'',who:memName(id),id,own,ownName:memName(own),cov,busy,busyOn:busy?yc.name:'',uncovered:off&&!cov}})}
+ return {label:r.label,short:r.short||'',who:memName(id),id,own,ownName:memName(own),cov,busy,busyOn:busy?yc.name:'',uncovered:off&&!cov&&!!r.cover}})}
 const roleTxt=r=>r.label+': '+r.who+(r.cov?' (covering '+r.ownName+(r.busy?', who is on '+r.busyOn:'')+')':'')+(r.uncovered?(r.busy?' (busy covering, needs cover)':' (off, needs cover)'):'');
 const dutyName=(cl,r)=>{const a=r.label,b=cl.name,A=a.toLowerCase(),B=b.toLowerCase();return B.includes(A)?b:A.includes(B)?a:a+' · '+b};
 const dutiesOf=(m,k)=>C.checklists.flatMap(cl=>rolesOn(cl,k).filter(r=>r.id===m.id).map(r=>({cl,r})));
